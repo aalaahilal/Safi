@@ -1,18 +1,20 @@
--- شغّل هذا الملف كاملاً في Supabase > SQL Editor
-create table trips (
+-- شغّل هذا الملف كاملاً في Supabase > SQL Editor (يصلح لمشروع جديد ولمشروع قائم)
+-- الفكرة: الجداول مقفلة تماماً أمام anon، والوصول فقط عبر دوال RPC تتطلب معرّف الطلعة (الرابط).
+
+create table if not exists trips (
   id uuid primary key default gen_random_uuid(),
   type text not null check (type in ('kashta','chalet','jakhoor')),
   name text not null,
   created_at timestamptz default now()
 );
-create table members (
+create table if not exists members (
   id uuid primary key default gen_random_uuid(),
   trip_id uuid not null references trips(id) on delete cascade,
   name text not null,
   phone text, -- رقم ومض (8 أرقام)
   created_at timestamptz default now()
 );
-create table expenses (
+create table if not exists expenses (
   id uuid primary key default gen_random_uuid(),
   trip_id uuid not null references trips(id) on delete cascade,
   title text not null,
@@ -21,9 +23,127 @@ create table expenses (
   split_among uuid[] not null,
   created_at timestamptz default now()
 );
+
+-- مشاريع قديمة قد لا يكون فيها عمود الهاتف
+alter table members add column if not exists phone text;
+
+-- قفل الجداول: RLS مفعّل بدون أي سياسة + سحب الصلاحيات
 alter table trips enable row level security;
 alter table members enable row level security;
 alter table expenses enable row level security;
-create policy "open trips" on trips for all to anon using (true) with check (true);
-create policy "open members" on members for all to anon using (true) with check (true);
-create policy "open expenses" on expenses for all to anon using (true) with check (true);
+drop policy if exists "open trips" on trips;
+drop policy if exists "open members" on members;
+drop policy if exists "open expenses" on expenses;
+revoke all on trips, members, expenses from anon, authenticated;
+
+-- قيود إضافية على الحجم (تُتجاهل إن كانت موجودة)
+do $$ begin
+  alter table trips add constraint trips_name_len check (char_length(name) between 1 and 80);
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table members add constraint members_name_len check (char_length(name) between 1 and 40);
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table members add constraint members_phone_fmt check (phone is null or phone ~ '^[0-9]{8}$');
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table expenses add constraint expenses_title_len check (char_length(title) between 1 and 60);
+exception when duplicate_object then null; end $$;
+do $$ begin
+  alter table expenses add constraint expenses_amount_max check (amount_fils <= 100000000);
+exception when duplicate_object then null; end $$;
+
+-- ===== الدوال =====
+
+create or replace function public.create_trip(p_type text, p_name text)
+returns public.trips language plpgsql security definer set search_path = '' as $$
+declare r public.trips;
+begin
+  insert into public.trips(type, name) values (p_type, left(trim(p_name), 80)) returning * into r;
+  return r;
+end $$;
+
+create or replace function public.get_trip(p_trip uuid)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object(
+    'trip', to_jsonb(t),
+    'members', coalesce((select jsonb_agg(to_jsonb(m) order by m.created_at) from public.members m where m.trip_id = t.id), '[]'::jsonb),
+    'expenses', coalesce((select jsonb_agg(to_jsonb(e) order by e.created_at desc) from public.expenses e where e.trip_id = t.id), '[]'::jsonb)
+  )
+  from public.trips t where t.id = p_trip;
+$$;
+
+create or replace function public.join_trip(p_trip uuid, p_name text, p_phone text)
+returns public.members language plpgsql security definer set search_path = '' as $$
+declare r public.members;
+begin
+  if not exists (select 1 from public.trips where id = p_trip) then raise exception 'الطلعة غير موجودة'; end if;
+  if (select count(*) from public.members where trip_id = p_trip) >= 60 then raise exception 'اكتمل عدد الأعضاء'; end if;
+  insert into public.members(trip_id, name, phone)
+  values (p_trip, left(trim(p_name), 40), nullif(p_phone, '')) returning * into r;
+  return r;
+end $$;
+
+create or replace function public.set_phone(p_trip uuid, p_member uuid, p_phone text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  update public.members set phone = nullif(p_phone, '') where id = p_member and trip_id = p_trip;
+  if not found then raise exception 'العضو غير موجود'; end if;
+end $$;
+
+create or replace function public._check_expense(p_trip uuid, p_paid_by uuid, p_split uuid[])
+returns void language plpgsql stable security definer set search_path = '' as $$
+begin
+  if p_split is null or cardinality(p_split) = 0 then raise exception 'اختر من يشارك'; end if;
+  if not exists (select 1 from public.members where id = p_paid_by and trip_id = p_trip) then
+    raise exception 'الدافع ليس من الطلعة';
+  end if;
+  if exists (select 1 from unnest(p_split) s where not exists
+      (select 1 from public.members where id = s and trip_id = p_trip)) then
+    raise exception 'مشارك ليس من الطلعة';
+  end if;
+end $$;
+
+create or replace function public.add_expense(p_trip uuid, p_title text, p_amount bigint, p_paid_by uuid, p_split uuid[])
+returns public.expenses language plpgsql security definer set search_path = '' as $$
+declare r public.expenses;
+begin
+  perform public._check_expense(p_trip, p_paid_by, p_split);
+  if (select count(*) from public.expenses where trip_id = p_trip) >= 500 then raise exception 'اكتمل عدد المصاريف'; end if;
+  insert into public.expenses(trip_id, title, amount_fils, paid_by, split_among)
+  values (p_trip, left(trim(p_title), 60), p_amount, p_paid_by, p_split) returning * into r;
+  return r;
+end $$;
+
+create or replace function public.update_expense(p_trip uuid, p_id uuid, p_title text, p_amount bigint, p_paid_by uuid, p_split uuid[])
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  perform public._check_expense(p_trip, p_paid_by, p_split);
+  update public.expenses
+     set title = left(trim(p_title), 60), amount_fils = p_amount, paid_by = p_paid_by, split_among = p_split
+   where id = p_id and trip_id = p_trip;
+  if not found then raise exception 'المصروف غير موجود'; end if;
+end $$;
+
+create or replace function public.delete_expense(p_trip uuid, p_id uuid)
+returns void language sql security definer set search_path = '' as $$
+  delete from public.expenses where id = p_id and trip_id = p_trip;
+$$;
+
+-- الصلاحيات: لا شيء للعامة، والدوال العامة فقط لـ anon
+revoke execute on function
+  public.create_trip(text, text), public.get_trip(uuid), public.join_trip(uuid, text, text),
+  public.set_phone(uuid, uuid, text), public._check_expense(uuid, uuid, uuid[]),
+  public.add_expense(uuid, text, bigint, uuid, uuid[]),
+  public.update_expense(uuid, uuid, text, bigint, uuid, uuid[]),
+  public.delete_expense(uuid, uuid)
+from public, anon, authenticated;
+grant execute on function
+  public.create_trip(text, text),
+  public.get_trip(uuid),
+  public.join_trip(uuid, text, text),
+  public.set_phone(uuid, uuid, text),
+  public.add_expense(uuid, text, bigint, uuid, uuid[]),
+  public.update_expense(uuid, uuid, text, bigint, uuid, uuid[]),
+  public.delete_expense(uuid, uuid)
+to anon;

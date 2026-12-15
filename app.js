@@ -27,20 +27,16 @@ function home() {
   });
   document.getElementById('go').onclick = async () => {
     const name = document.getElementById('tn').value.trim() || TYPES[type].label;
-    const { data, error } = await db.from('trips').insert({ type, name }).select().single();
+    const { data, error } = await db.rpc('create_trip', { p_type: type, p_name: name });
     if (error) return alert('تعذر إنشاء الطلعة: ' + error.message);
     location.href = `?t=${data.id}`;
   };
 }
 
 async function load() {
-  const [t, m, e] = await Promise.all([
-    db.from('trips').select().eq('id', tripId).maybeSingle(),
-    db.from('members').select().eq('trip_id', tripId).order('created_at'),
-    db.from('expenses').select().eq('trip_id', tripId).order('created_at', { ascending: false }),
-  ]);
-  if (!t.data) { $app.innerHTML = '<div class="card">الطلعة غير موجودة. <a href="./">ابدأ طلعة جديدة</a></div>'; return false; }
-  S = { trip: t.data, members: m.data || [], expenses: e.data || [] };
+  const { data } = await db.rpc('get_trip', { p_trip: tripId });
+  if (!data) { $app.innerHTML = '<div class="card">الطلعة غير موجودة. <a href="./">ابدأ طلعة جديدة</a></div>'; return false; }
+  S = { trip: data.trip, members: data.members || [], expenses: data.expenses || [] };
   return true;
 }
 
@@ -125,7 +121,7 @@ function bind(T, transfers) {
     const name = $('mn').value.trim(); if (!name) return;
     const ph = normPhone($('mp').value);
     if (ph && ph.length !== 8) return alert('رقم الهاتف لازم يكون 8 أرقام');
-    const { data, error } = await db.from('members').insert({ trip_id: tripId, name, phone: ph || null }).select().single();
+    const { data, error } = await db.rpc('join_trip', { p_trip: tripId, p_name: name, p_phone: ph || '' });
     if (error) return alert(error.message);
     localStorage.setItem('safi_me_' + tripId, data.id); refresh();
   };
@@ -133,7 +129,7 @@ function bind(T, transfers) {
   if ($('sp')) $('sp').onclick = async () => {
     const ph = normPhone($('mp').value);
     if (ph && ph.length !== 8) return alert('رقم الهاتف لازم يكون 8 أرقام');
-    const { error } = await db.from('members').update({ phone: ph || null }).eq('id', localStorage.getItem('safi_me_' + tripId));
+    const { error } = await db.rpc('set_phone', { p_trip: tripId, p_member: localStorage.getItem('safi_me_' + tripId), p_phone: ph || '' });
     if (error) return alert(error.message); refresh();
   };
   document.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { $('et').value = b.dataset.i; $('ea').focus(); });
@@ -141,10 +137,10 @@ function bind(T, transfers) {
     const title = $('et').value.trim(), fils = Math.round(parseFloat($('ea').value) * 1000);
     const split = [...document.querySelectorAll('#parts input:checked')].map(i => i.value);
     if (!title || !(fils > 0) || !split.length) return alert('أكمل الاسم والمبلغ واختر من يشارك');
-    const row = { title, amount_fils: fils, paid_by: $('payer').value, split_among: split };
+    const row = { p_trip: tripId, p_title: title, p_amount: fils, p_paid_by: $('payer').value, p_split: split };
     const { error } = editingId
-      ? await db.from('expenses').update(row).eq('id', editingId)
-      : await db.from('expenses').insert({ trip_id: tripId, ...row });
+      ? await db.rpc('update_expense', { ...row, p_id: editingId })
+      : await db.rpc('add_expense', row);
     if (error) return alert(error.message);
     editingId = null; lastKey = null; refresh();
   };
@@ -154,7 +150,7 @@ function bind(T, transfers) {
     $('et').scrollIntoView({ behavior: 'smooth', block: 'center' });
   });
   document.querySelectorAll('[data-d]').forEach(b => b.onclick = async () => {
-    if (confirm('حذف هذا المصروف؟')) { await db.from('expenses').delete().eq('id', b.dataset.d); refresh(); }
+    if (confirm('حذف هذا المصروف؟')) { const { error } = await db.rpc('delete_expense', { p_trip: tripId, p_id: b.dataset.d }); if (error) alert(error.message); refresh(); }
   });
   if ($('wa')) $('wa').onclick = () => {
     const total = S.expenses.reduce((s, e) => s + e.amount_fils, 0);
