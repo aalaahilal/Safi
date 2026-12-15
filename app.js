@@ -11,6 +11,7 @@ const TYPES = {
 };
 const tripId = new URLSearchParams(location.search).get('t');
 let S = { trip: null, members: [], expenses: [] };
+let editingId = null, lastKey = null;
 
 function home() {
   let type = 'kashta';
@@ -70,9 +71,16 @@ const nm = id => (S.members.find(m => m.id === id) || { name: '؟' }).name;
 function render() {
   const T = TYPES[S.trip.type] || TYPES.kashta;
   const me = localStorage.getItem('safi_me_' + tripId);
+  if (editingId && !S.expenses.some(e => e.id === editingId)) editingId = null;
+  const ed = editingId ? S.expenses.find(e => e.id === editingId) : null;
+  const key = editingId || '';
+  const same = key === lastKey && document.getElementById('et');
   const prevChecked = new Set([...document.querySelectorAll('#parts input:checked')].map(i => i.value));
-  const keep = prevChecked.size ? prevChecked : null;
-  const payer = document.getElementById('payer')?.value || me;
+  const keep = same ? (prevChecked.size ? prevChecked : null) : ed ? new Set(ed.split_among) : null;
+  const payer = same ? (document.getElementById('payer')?.value || me) : ed ? ed.paid_by : me;
+  const vTitle = same ? document.getElementById('et').value : ed ? ed.title : '';
+  const vAmount = same ? document.getElementById('ea').value : ed ? ed.amount_fils / 1000 : '';
+  lastKey = key;
   const { bal, transfers } = settle();
   const total = S.expenses.reduce((s, e) => s + e.amount_fils, 0);
   $app.innerHTML = `
@@ -84,22 +92,23 @@ function render() {
     <div class="card"><h2>الربع (${S.members.length})</h2>
       <div class="chips">${S.members.map(m => `<span class="chip m">${esc(m.name)}${m.id === me ? ' (أنت)' : ''}</span>`).join('') || '<span class="muted">ما أحد انضم بعد</span>'}</div>
       ${me ? '' : `<div class="row"><input id="mn" placeholder="اسمك" style="margin:0"><button class="btn" id="join" style="flex:0 0 90px">انضم</button></div>`}</div>
-    <div class="card"><h2>أضف مصروف</h2>
+    <div class="card"><h2>${ed ? '✎ عدّل المصروف' : 'أضف مصروف'}</h2>
       ${S.members.length < 2 ? '<p class="muted">ينضم شخصان على الأقل لإضافة المصاريف.</p>' : `
       <div class="chips">${T.items.map(i => `<button class="chip" data-i="${esc(i)}">${esc(i)}</button>`).join('')}</div>
-      <input id="et" placeholder="شنو المصروف؟">
-      <input id="ea" type="number" inputmode="decimal" step="0.001" min="0" placeholder="المبلغ بالدينار">
+      <input id="et" placeholder="شنو المصروف؟" value="${esc(vTitle)}">
+      <input id="ea" type="number" inputmode="decimal" step="0.001" min="0" placeholder="المبلغ بالدينار" value="${vAmount}">
       <select id="payer">${S.members.map(m => `<option value="${m.id}" ${m.id === payer ? 'selected' : ''}>${esc(m.name)} دفع</option>`).join('')}</select>
       <div class="muted" style="margin-bottom:4px">يتقاسمه:</div>
       <div class="chk" id="parts">${S.members.map(m => `<label><input type="checkbox" value="${m.id}" ${!keep || keep.has(m.id) ? 'checked' : ''}>${esc(m.name)}</label>`).join('')}</div>
-      <button class="btn" id="add">أضف المصروف</button>`}</div>
+      <button class="btn" id="add">${ed ? 'احفظ التعديل' : 'أضف المصروف'}</button>
+      ${ed ? '<button class="btn ghost" id="cancel" style="margin-top:8px">إلغاء التعديل</button>' : ''}`}</div>
     <div class="card"><h2>المصاريف · المجموع ${kd(total)}</h2>
       ${S.expenses.map(e => `<div class="item"><div>${esc(e.title)}<small>${esc(nm(e.paid_by))} دفع · على ${e.split_among.length}</small></div>
-        <div>${kd(e.amount_fils)} <button class="x" data-d="${e.id}" title="حذف">×</button></div></div>`).join('') || '<p class="muted">لا توجد مصاريف بعد</p>'}</div>
+        <div>${kd(e.amount_fils)} <button class="x e" data-e="${e.id}" title="تعديل">✎</button> <button class="x" data-d="${e.id}" title="حذف">×</button></div></div>`).join('') || '<p class="muted">لا توجد مصاريف بعد</p>'}</div>
     <div class="card"><h2>التسوية</h2>
       ${transfers.map(t => `<div class="tr">${esc(nm(t.from))} يحوّل ${kd(t.amount)} إلى ${esc(nm(t.to))}</div>`).join('') || '<p class="muted">الكل صافي 🎉</p>'}
       <div style="margin:10px 0">${S.members.map(m => `<div class="item"><span>${esc(m.name)}</span><b class="${bal[m.id] >= 0 ? 'pos' : 'neg'}">${bal[m.id] >= 0 ? '+' : '-'}${kd(Math.abs(bal[m.id]))}</b></div>`).join('')}</div>
-      ${transfers.length ? '<button class="btn alt" id="wa">انسخ التسوية للواتساب</button>' : ''}</div>`;
+      ${S.expenses.length ? '<button class="btn alt" id="wa">انسخ المصاريف والتسوية للواتساب</button>' : ''}</div>`;
   bind(T, transfers);
 }
 
@@ -118,14 +127,26 @@ function bind(T, transfers) {
     const title = $('et').value.trim(), fils = Math.round(parseFloat($('ea').value) * 1000);
     const split = [...document.querySelectorAll('#parts input:checked')].map(i => i.value);
     if (!title || !(fils > 0) || !split.length) return alert('أكمل الاسم والمبلغ واختر من يشارك');
-    const { error } = await db.from('expenses').insert({ trip_id: tripId, title, amount_fils: fils, paid_by: $('payer').value, split_among: split });
-    if (error) return alert(error.message); refresh();
+    const row = { title, amount_fils: fils, paid_by: $('payer').value, split_among: split };
+    const { error } = editingId
+      ? await db.from('expenses').update(row).eq('id', editingId)
+      : await db.from('expenses').insert({ trip_id: tripId, ...row });
+    if (error) return alert(error.message);
+    editingId = null; lastKey = null; refresh();
   };
+  if ($('cancel')) $('cancel').onclick = () => { editingId = null; lastKey = null; render(); };
+  document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => {
+    editingId = b.dataset.e; render();
+    $('et').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  });
   document.querySelectorAll('[data-d]').forEach(b => b.onclick = async () => {
     if (confirm('حذف هذا المصروف؟')) { await db.from('expenses').delete().eq('id', b.dataset.d); refresh(); }
   });
   if ($('wa')) $('wa').onclick = () => {
-    const txt = `تسوية ${S.trip.name}:\n` + transfers.map(t => `• ${nm(t.from)} يحوّل ${kd(t.amount)} إلى ${nm(t.to)}`).join('\n');
+    const total = S.expenses.reduce((s, e) => s + e.amount_fils, 0);
+    const lines = [...S.expenses].reverse().map(e => `• ${e.title}: ${kd(e.amount_fils)} (${nm(e.paid_by)} دفع، على ${e.split_among.length})`);
+    const txt = `${T.icon} ${S.trip.name}\n\n📋 المصاريف:\n${lines.join('\n')}\n\n💰 المجموع: ${kd(total)}\n\n🔁 التسوية:\n` +
+      (transfers.length ? transfers.map(t => `• ${nm(t.from)} يحوّل ${kd(t.amount)} إلى ${nm(t.to)}`).join('\n') : 'الكل صافي 🎉');
     navigator.clipboard.writeText(txt).then(() => alert('تم النسخ، الصقه في القروب'));
   };
 }
