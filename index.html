@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>صافي · قسّم مصاريف الطلعة</title>
+<meta name="description" content="قسّم مصاريف الكشتة والشاليه والجاخور بين الربع برابط واحد وبدون تطبيق.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
+<style>
+:root{--navy:#0a1128;--orange:#e8602c;--bg:#f7f8fc;--line:#dde1ee;--muted:#7b84a3}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;background:#fff;color:var(--navy);line-height:1.7}
+header{background:var(--navy);color:#fff;padding:22px 20px 26px;position:relative;overflow:hidden}
+header::before{content:"";position:absolute;left:-70px;top:-90px;width:200px;height:200px;border-radius:50%;background:var(--orange)}
+header a{color:#fff;text-decoration:none;position:relative}
+header h1{font-size:28px}header h1 span{color:#f0884f}
+header p{color:#aab2cf;font-size:14px;position:relative}
+main{max-width:640px;margin:0 auto;padding:18px 16px 60px}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+.card h2{font-size:14px;color:#d4501c;margin-bottom:10px}
+.types{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.type{border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 6px;text-align:center;cursor:pointer;font:inherit;color:inherit}
+.type .i{font-size:28px;display:block}
+.type.on{border-color:var(--orange);background:#fff4ee}
+input,select{width:100%;font:inherit;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:10px}
+.btn{width:100%;font:inherit;font-weight:700;padding:12px;border:0;border-radius:10px;background:var(--orange);color:#fff;cursor:pointer}
+.btn.alt{background:var(--navy)}.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.row{display:flex;gap:8px}.row>*{flex:1}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:3px 12px;font-size:13px;cursor:pointer;font-family:inherit;color:inherit}
+.chip.m{cursor:default;background:#eef6fc;border-color:#c8e1f2}
+.chk{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:10px;font-size:14px}
+.chk label{display:flex;gap:5px;align-items:center}.chk input{width:auto;margin:0}
+.item{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.item small{color:var(--muted);display:block}
+.x{background:none;border:0;color:#c33;cursor:pointer;font-size:18px}
+.tr{background:#fff4ee;border:1px solid #f6cdb8;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-weight:600}
+.pos{color:#1a8a4a}.neg{color:#c33}.muted{color:var(--muted);font-size:13px}
+.hide{display:none}
+</style>
+</head>
+<body>
+<header><a href="./"><h1>صافي<span>/Safi</span></h1></a><p>قسّم مصاريف الطلعة مع الربع برابط واحد</p></header>
+<main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

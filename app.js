@@ -1,0 +1,135 @@
+const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+const $app = document.getElementById('app');
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kd = f => (f / 1000).toFixed(3).replace(/\.?0+$/, '') + ' د.ك';
+
+// أنواع الطلعات: أضف نوعاً جديداً هنا (وأضفه أيضاً في check داخل schema.sql)
+const TYPES = {
+  kashta:  { label: 'طلعة كشتة',  icon: '🔥', items: ['حطب', 'فحم', 'لحم', 'ماي', 'قهوة وشاي', 'بنزين', 'إيجار خيمة'] },
+  chalet:  { label: 'طلعة شاليه', icon: '🏖️', items: ['إيجار الشاليه', 'أكل', 'مشاوي', 'مشروبات', 'فحم', 'تأمين'] },
+  jakhoor: { label: 'جاخور',      icon: '🐎', items: ['دخول الجاخور', 'أكل', 'مشاوي', 'ماي', 'بنزين'] },
+};
+const tripId = new URLSearchParams(location.search).get('t');
+let S = { trip: null, members: [], expenses: [] };
+
+function home() {
+  let type = 'kashta';
+  $app.innerHTML = `
+    <div class="card"><h2>نوع الطلعة</h2>
+      <div class="types">${Object.entries(TYPES).map(([k, t]) =>
+        `<button class="type ${k === type ? 'on' : ''}" data-k="${k}"><span class="i">${t.icon}</span>${t.label}</button>`).join('')}</div></div>
+    <div class="card"><h2>اسم الطلعة</h2>
+      <input id="tn" placeholder="مثال: كشتة الوفرة الخميس">
+      <button class="btn" id="go">ابدأ الطلعة</button></div>`;
+  $app.querySelectorAll('.type').forEach(b => b.onclick = () => {
+    type = b.dataset.k; $app.querySelectorAll('.type').forEach(x => x.classList.toggle('on', x === b));
+  });
+  document.getElementById('go').onclick = async () => {
+    const name = document.getElementById('tn').value.trim() || TYPES[type].label;
+    const { data, error } = await db.from('trips').insert({ type, name }).select().single();
+    if (error) return alert('تعذر إنشاء الطلعة: ' + error.message);
+    location.href = `?t=${data.id}`;
+  };
+}
+
+async function load() {
+  const [t, m, e] = await Promise.all([
+    db.from('trips').select().eq('id', tripId).maybeSingle(),
+    db.from('members').select().eq('trip_id', tripId).order('created_at'),
+    db.from('expenses').select().eq('trip_id', tripId).order('created_at', { ascending: false }),
+  ]);
+  if (!t.data) { $app.innerHTML = '<div class="card">الطلعة غير موجودة. <a href="./">ابدأ طلعة جديدة</a></div>'; return false; }
+  S = { trip: t.data, members: m.data || [], expenses: e.data || [] };
+  return true;
+}
+
+function settle() {
+  const bal = {}; S.members.forEach(m => bal[m.id] = 0);
+  S.expenses.forEach(e => {
+    const ids = e.split_among.filter(i => i in bal);
+    if (!ids.length || !(e.paid_by in bal)) return;
+    const base = Math.floor(e.amount_fils / ids.length);
+    let rem = e.amount_fils - base * ids.length;
+    ids.forEach(i => { bal[i] -= base + (rem-- > 0 ? 1 : 0); });
+    bal[e.paid_by] += e.amount_fils;
+  });
+  const cr = [], de = [];
+  Object.entries(bal).forEach(([id, v]) => v > 0 ? cr.push([id, v]) : v < 0 && de.push([id, -v]));
+  const transfers = [];
+  while (cr.length && de.length) {
+    cr.sort((a, b) => b[1] - a[1]); de.sort((a, b) => b[1] - a[1]);
+    const a = Math.min(cr[0][1], de[0][1]);
+    transfers.push({ from: de[0][0], to: cr[0][0], amount: a });
+    cr[0][1] -= a; de[0][1] -= a;
+    if (!cr[0][1]) cr.shift(); if (!de[0][1]) de.shift();
+  }
+  return { bal, transfers };
+}
+const nm = id => (S.members.find(m => m.id === id) || { name: '؟' }).name;
+
+function render() {
+  const T = TYPES[S.trip.type] || TYPES.kashta;
+  const me = localStorage.getItem('safi_me_' + tripId);
+  const prevChecked = new Set([...document.querySelectorAll('#parts input:checked')].map(i => i.value));
+  const keep = prevChecked.size ? prevChecked : null;
+  const payer = document.getElementById('payer')?.value || me;
+  const { bal, transfers } = settle();
+  const total = S.expenses.reduce((s, e) => s + e.amount_fils, 0);
+  $app.innerHTML = `
+    <div class="card"><h2>${T.icon} ${T.label}</h2>
+      <p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>
+      <div class="row" style="margin-top:10px">
+        <button class="btn alt" id="share">شارك الرابط بالواتساب</button>
+        <button class="btn ghost" id="copy">نسخ الرابط</button></div></div>
+    <div class="card"><h2>الربع (${S.members.length})</h2>
+      <div class="chips">${S.members.map(m => `<span class="chip m">${esc(m.name)}${m.id === me ? ' (أنت)' : ''}</span>`).join('') || '<span class="muted">ما أحد انضم بعد</span>'}</div>
+      ${me ? '' : `<div class="row"><input id="mn" placeholder="اسمك" style="margin:0"><button class="btn" id="join" style="flex:0 0 90px">انضم</button></div>`}</div>
+    <div class="card"><h2>أضف مصروف</h2>
+      ${S.members.length < 2 ? '<p class="muted">ينضم شخصان على الأقل لإضافة المصاريف.</p>' : `
+      <div class="chips">${T.items.map(i => `<button class="chip" data-i="${esc(i)}">${esc(i)}</button>`).join('')}</div>
+      <input id="et" placeholder="شنو المصروف؟">
+      <input id="ea" type="number" inputmode="decimal" step="0.001" min="0" placeholder="المبلغ بالدينار">
+      <select id="payer">${S.members.map(m => `<option value="${m.id}" ${m.id === payer ? 'selected' : ''}>${esc(m.name)} دفع</option>`).join('')}</select>
+      <div class="muted" style="margin-bottom:4px">يتقاسمه:</div>
+      <div class="chk" id="parts">${S.members.map(m => `<label><input type="checkbox" value="${m.id}" ${!keep || keep.has(m.id) ? 'checked' : ''}>${esc(m.name)}</label>`).join('')}</div>
+      <button class="btn" id="add">أضف المصروف</button>`}</div>
+    <div class="card"><h2>المصاريف · المجموع ${kd(total)}</h2>
+      ${S.expenses.map(e => `<div class="item"><div>${esc(e.title)}<small>${esc(nm(e.paid_by))} دفع · على ${e.split_among.length}</small></div>
+        <div>${kd(e.amount_fils)} <button class="x" data-d="${e.id}" title="حذف">×</button></div></div>`).join('') || '<p class="muted">لا توجد مصاريف بعد</p>'}</div>
+    <div class="card"><h2>التسوية</h2>
+      ${transfers.map(t => `<div class="tr">${esc(nm(t.from))} يحوّل ${kd(t.amount)} إلى ${esc(nm(t.to))}</div>`).join('') || '<p class="muted">الكل صافي 🎉</p>'}
+      <div style="margin:10px 0">${S.members.map(m => `<div class="item"><span>${esc(m.name)}</span><b class="${bal[m.id] >= 0 ? 'pos' : 'neg'}">${bal[m.id] >= 0 ? '+' : '-'}${kd(Math.abs(bal[m.id]))}</b></div>`).join('')}</div>
+      ${transfers.length ? '<button class="btn alt" id="wa">انسخ التسوية للواتساب</button>' : ''}</div>`;
+  bind(T, transfers);
+}
+
+function bind(T, transfers) {
+  const link = location.href, $ = id => document.getElementById(id);
+  $('share').onclick = () => open('https://wa.me/?text=' + encodeURIComponent(`${S.trip.name}\nأضف مصاريفك هنا:\n${link}`));
+  $('copy').onclick = () => navigator.clipboard.writeText(link).then(() => alert('تم نسخ الرابط'));
+  if ($('join')) $('join').onclick = async () => {
+    const name = $('mn').value.trim(); if (!name) return;
+    const { data, error } = await db.from('members').insert({ trip_id: tripId, name }).select().single();
+    if (error) return alert(error.message);
+    localStorage.setItem('safi_me_' + tripId, data.id); refresh();
+  };
+  document.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { $('et').value = b.dataset.i; $('ea').focus(); });
+  if ($('add')) $('add').onclick = async () => {
+    const title = $('et').value.trim(), fils = Math.round(parseFloat($('ea').value) * 1000);
+    const split = [...document.querySelectorAll('#parts input:checked')].map(i => i.value);
+    if (!title || !(fils > 0) || !split.length) return alert('أكمل الاسم والمبلغ واختر من يشارك');
+    const { error } = await db.from('expenses').insert({ trip_id: tripId, title, amount_fils: fils, paid_by: $('payer').value, split_among: split });
+    if (error) return alert(error.message); refresh();
+  };
+  document.querySelectorAll('[data-d]').forEach(b => b.onclick = async () => {
+    if (confirm('حذف هذا المصروف؟')) { await db.from('expenses').delete().eq('id', b.dataset.d); refresh(); }
+  });
+  if ($('wa')) $('wa').onclick = () => {
+    const txt = `تسوية ${S.trip.name}:\n` + transfers.map(t => `• ${nm(t.from)} يحوّل ${kd(t.amount)} إلى ${nm(t.to)}`).join('\n');
+    navigator.clipboard.writeText(txt).then(() => alert('تم النسخ، الصقه في القروب'));
+  };
+}
+
+async function refresh() { if (await load()) render(); }
+if (!tripId) home();
+else { refresh(); document.addEventListener('visibilitychange', () => !document.hidden && refresh()); }
