@@ -9,6 +9,7 @@ create table members (
   id uuid primary key default gen_random_uuid(),
   trip_id uuid not null references trips(id) on delete cascade,
   name text not null,
+  phone text, -- رقم ومض (8 أرقام)
   created_at timestamptz default now()
 );
 create table expenses (

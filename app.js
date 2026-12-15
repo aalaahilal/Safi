@@ -66,6 +66,8 @@ function settle() {
   }
   return { bal, transfers };
 }
+const phoneOf = id => (S.members.find(m => m.id === id) || {}).phone || '';
+const normPhone = p => { p = String(p || '').replace(/\D/g, ''); return p.length === 11 && p.startsWith('965') ? p.slice(3) : p; };
 const nm = id => (S.members.find(m => m.id === id) || { name: '؟' }).name;
 
 function render() {
@@ -92,7 +94,9 @@ function render() {
         <button class="btn ghost" id="copy">نسخ الرابط</button></div></div>
     <div class="card"><h2>الربع (${S.members.length})</h2>
       <div class="chips">${S.members.map(m => `<span class="chip m">${esc(m.name)}${m.id === me ? ' (أنت)' : ''}</span>`).join('') || '<span class="muted">ما أحد انضم بعد</span>'}</div>
-      ${me ? '' : `<div class="row"><input id="mn" placeholder="اسمك" style="margin:0"><button class="btn" id="join" style="flex:0 0 90px">انضم</button></div>`}</div>
+      ${me ? `<div class="muted" style="margin-bottom:6px">رقم ومض حقك (يظهر لمن يحوّل لك):</div>
+        <div class="row"><input id="mp" inputmode="numeric" maxlength="14" placeholder="مثال: 99998888" value="${esc(phoneOf(me))}" style="margin:0"><button class="btn ghost" id="sp" style="flex:0 0 90px">حفظ</button></div>`
+      : `<input id="mn" placeholder="اسمك"><input id="mp" inputmode="numeric" maxlength="14" placeholder="رقم ومض لاستلام التحويلات (اختياري)"><button class="btn" id="join">انضم</button>`}</div>
     <div class="card"><h2>${ed ? '✎ عدّل المصروف' : 'أضف مصروف'}</h2>
       ${S.members.length < 2 ? '<p class="muted">ينضم شخصان على الأقل لإضافة المصاريف.</p>' : `
       <div class="chips">${[...T.items, ...custom].map(i => `<button class="chip" data-i="${esc(i)}">${esc(i)}</button>`).join('')}<button class="chip" id="other">➕ أخرى</button></div>
@@ -107,7 +111,7 @@ function render() {
       ${S.expenses.map(e => `<div class="item"><div>${esc(e.title)}<small>${esc(nm(e.paid_by))} دفع · على ${e.split_among.length}</small></div>
         <div>${kd(e.amount_fils)} <button class="x e" data-e="${e.id}" title="تعديل">✎</button> <button class="x" data-d="${e.id}" title="حذف">×</button></div></div>`).join('') || '<p class="muted">لا توجد مصاريف بعد</p>'}</div>
     <div class="card"><h2>التسوية</h2>
-      ${transfers.map(t => `<div class="tr">${esc(nm(t.from))} يحوّل ${kd(t.amount)} إلى ${esc(nm(t.to))}</div>`).join('') || '<p class="muted">الكل صافي 🎉</p>'}
+      ${transfers.map(t => `<div class="tr">${esc(nm(t.from))} يحوّل ${kd(t.amount)} إلى ${esc(nm(t.to))}${phoneOf(t.to) ? `<div class="muted">ومض: <b dir="ltr">${esc(phoneOf(t.to))}</b></div>` : ''}</div>`).join('') || '<p class="muted">الكل صافي 🎉</p>'}
       <div style="margin:10px 0">${S.members.map(m => `<div class="item"><span>${esc(m.name)}</span><b class="${bal[m.id] >= 0 ? 'pos' : 'neg'}">${bal[m.id] >= 0 ? '+' : '-'}${kd(Math.abs(bal[m.id]))}</b></div>`).join('')}</div>
       ${S.expenses.length ? '<button class="btn alt" id="wa">أرسل المصاريف والتسوية بالواتساب</button>' : ''}</div>`;
   bind(T, transfers);
@@ -119,11 +123,19 @@ function bind(T, transfers) {
   $('copy').onclick = () => navigator.clipboard.writeText(link).then(() => alert('تم نسخ الرابط'));
   if ($('join')) $('join').onclick = async () => {
     const name = $('mn').value.trim(); if (!name) return;
-    const { data, error } = await db.from('members').insert({ trip_id: tripId, name }).select().single();
+    const ph = normPhone($('mp').value);
+    if (ph && ph.length !== 8) return alert('رقم الهاتف لازم يكون 8 أرقام');
+    const { data, error } = await db.from('members').insert({ trip_id: tripId, name, phone: ph || null }).select().single();
     if (error) return alert(error.message);
     localStorage.setItem('safi_me_' + tripId, data.id); refresh();
   };
   if ($('other')) $('other').onclick = () => { $('et').value = ''; $('et').focus(); };
+  if ($('sp')) $('sp').onclick = async () => {
+    const ph = normPhone($('mp').value);
+    if (ph && ph.length !== 8) return alert('رقم الهاتف لازم يكون 8 أرقام');
+    const { error } = await db.from('members').update({ phone: ph || null }).eq('id', localStorage.getItem('safi_me_' + tripId));
+    if (error) return alert(error.message); refresh();
+  };
   document.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { $('et').value = b.dataset.i; $('ea').focus(); });
   if ($('add')) $('add').onclick = async () => {
     const title = $('et').value.trim(), fils = Math.round(parseFloat($('ea').value) * 1000);
@@ -148,7 +160,7 @@ function bind(T, transfers) {
     const total = S.expenses.reduce((s, e) => s + e.amount_fils, 0);
     const lines = [...S.expenses].reverse().map(e => `• ${e.title}: ${kd(e.amount_fils)} (${nm(e.paid_by)} دفع، على ${e.split_among.length})`);
     const txt = `${T.icon} ${S.trip.name}\n\n📋 المصاريف:\n${lines.join('\n')}\n\n💰 المجموع: ${kd(total)}\n\n🔁 التسوية:\n` +
-      (transfers.length ? transfers.map(t => `• ${nm(t.from)} يحوّل ${kd(t.amount)} إلى ${nm(t.to)}`).join('\n') : 'الكل صافي 🎉');
+      (transfers.length ? transfers.map(t => `• ${nm(t.from)} يحوّل ${kd(t.amount)} إلى ${nm(t.to)}${phoneOf(t.to) ? ' (ومض: ' + phoneOf(t.to) + ')' : ''}`).join('\n') : 'الكل صافي 🎉');
     open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
   };
 }
