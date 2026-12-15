@@ -82,6 +82,7 @@ function render() {
   const vAmount = same ? document.getElementById('ea').value : ed ? ed.amount_fils / 1000 : '';
   lastKey = key;
   const { bal, transfers } = settle();
+  const custom = [...new Set(S.expenses.map(e => e.title))].filter(t => !T.items.includes(t));
   const total = S.expenses.reduce((s, e) => s + e.amount_fils, 0);
   $app.innerHTML = `
     <div class="card"><h2>${T.icon} ${T.label}</h2>
@@ -94,8 +95,8 @@ function render() {
       ${me ? '' : `<div class="row"><input id="mn" placeholder="اسمك" style="margin:0"><button class="btn" id="join" style="flex:0 0 90px">انضم</button></div>`}</div>
     <div class="card"><h2>${ed ? '✎ عدّل المصروف' : 'أضف مصروف'}</h2>
       ${S.members.length < 2 ? '<p class="muted">ينضم شخصان على الأقل لإضافة المصاريف.</p>' : `
-      <div class="chips">${T.items.map(i => `<button class="chip" data-i="${esc(i)}">${esc(i)}</button>`).join('')}</div>
-      <input id="et" placeholder="شنو المصروف؟" value="${esc(vTitle)}">
+      <div class="chips">${[...T.items, ...custom].map(i => `<button class="chip" data-i="${esc(i)}">${esc(i)}</button>`).join('')}<button class="chip" id="other">➕ أخرى</button></div>
+      <input id="et" placeholder="شنو المصروف؟ (اكتب أي بند تبيه)" value="${esc(vTitle)}">
       <input id="ea" type="number" inputmode="decimal" step="0.001" min="0" placeholder="المبلغ بالدينار" value="${vAmount}">
       <select id="payer">${S.members.map(m => `<option value="${m.id}" ${m.id === payer ? 'selected' : ''}>${esc(m.name)} دفع</option>`).join('')}</select>
       <div class="muted" style="margin-bottom:4px">يتقاسمه:</div>
@@ -108,7 +109,7 @@ function render() {
     <div class="card"><h2>التسوية</h2>
       ${transfers.map(t => `<div class="tr">${esc(nm(t.from))} يحوّل ${kd(t.amount)} إلى ${esc(nm(t.to))}</div>`).join('') || '<p class="muted">الكل صافي 🎉</p>'}
       <div style="margin:10px 0">${S.members.map(m => `<div class="item"><span>${esc(m.name)}</span><b class="${bal[m.id] >= 0 ? 'pos' : 'neg'}">${bal[m.id] >= 0 ? '+' : '-'}${kd(Math.abs(bal[m.id]))}</b></div>`).join('')}</div>
-      ${S.expenses.length ? '<button class="btn alt" id="wa">انسخ المصاريف والتسوية للواتساب</button>' : ''}</div>`;
+      ${S.expenses.length ? '<button class="btn alt" id="wa">أرسل المصاريف والتسوية بالواتساب</button>' : ''}</div>`;
   bind(T, transfers);
 }
 
@@ -122,6 +123,7 @@ function bind(T, transfers) {
     if (error) return alert(error.message);
     localStorage.setItem('safi_me_' + tripId, data.id); refresh();
   };
+  if ($('other')) $('other').onclick = () => { $('et').value = ''; $('et').focus(); };
   document.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { $('et').value = b.dataset.i; $('ea').focus(); });
   if ($('add')) $('add').onclick = async () => {
     const title = $('et').value.trim(), fils = Math.round(parseFloat($('ea').value) * 1000);
@@ -147,7 +149,7 @@ function bind(T, transfers) {
     const lines = [...S.expenses].reverse().map(e => `• ${e.title}: ${kd(e.amount_fils)} (${nm(e.paid_by)} دفع، على ${e.split_among.length})`);
     const txt = `${T.icon} ${S.trip.name}\n\n📋 المصاريف:\n${lines.join('\n')}\n\n💰 المجموع: ${kd(total)}\n\n🔁 التسوية:\n` +
       (transfers.length ? transfers.map(t => `• ${nm(t.from)} يحوّل ${kd(t.amount)} إلى ${nm(t.to)}`).join('\n') : 'الكل صافي 🎉');
-    navigator.clipboard.writeText(txt).then(() => alert('تم النسخ، الصقه في القروب'));
+    open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
   };
 }
 
