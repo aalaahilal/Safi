@@ -31,7 +31,9 @@ function home() {
     location.href = `?t=${data.id}&m=pick`;
   };
   $app.innerHTML = `
-    <div class="card"><h2>اختر نوع الطلعة</h2>
+    <section class="hero"><h2>قسّم مصاريف طلعتك بدون حسابات ولا خلافات</h2>
+      <p>رابط واحد، بدون تطبيق ولا تسجيل</p></section>
+    <div class="card" id="types"><h2>اختر نوع الطلعة</h2>
       <div class="types">${Object.entries(TYPES).map(([k, t]) =>
         `<button class="type" data-k="${k}"><span class="i">${t.icon}</span>${t.home || t.label}</button>`).join('')}</div>
       <div id="ask" class="hide" style="margin-top:12px">
