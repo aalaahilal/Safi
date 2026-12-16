@@ -31,7 +31,7 @@ body{font-family:'Cairo',system-ui,sans-serif;background:var(--page);color:var(-
 .hero::before{content:"";position:absolute;z-index:-1;left:-90px;top:-110px;width:280px;height:280px;border-radius:50%;background:var(--orange);opacity:.95}
 .hero::after{content:"";position:absolute;z-index:-1;right:-60px;bottom:-80px;width:200px;height:200px;border-radius:50%;background:rgba(240,136,79,.35)}
 .hero-in{max-width:760px;margin:0 auto;padding:40px 20px 30px}
-@media(max-width:600px){.hero::before{width:190px;height:190px;left:-100px;top:-120px}.hero-sub{display:none}.hero-slogan{margin-bottom:20px}.hero-in{padding:20px 20px 26px}.features{padding-bottom:28px;width:100%}}
+@media(max-width:600px){.hero::before{width:190px;height:190px;left:-100px;top:-120px}.hero-sub{display:none}.hero .hero-slogan{margin-bottom:20px;font-size:4.3vw;white-space:nowrap}.hero-in{padding-inline:10px}.hero-in{padding:20px 20px 26px}.features{padding-bottom:28px;width:100%}}
 .hero h1{font-size:clamp(46px,10vw,78px);font-weight:800;line-height:1.1}
 .hero-slogan{margin:16px 0 8px;font-size:clamp(19px,3.4vw,27px);font-weight:700;color:#ffe9dc;line-height:1.6}
 .hero-sub{color:#c9d0ea;font-size:15px;margin-bottom:22px}
@@ -126,6 +126,6 @@ input,select{width:100%;font:inherit;color:var(--ink);padding:11px 12px;border:1
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js?v=3"></script>
 <script src="i18n.js?v=11x"></script>
-<script src="app.js?v=37"></script>
+<script src="app.js?v=38"></script>
 </body>
 </html>
