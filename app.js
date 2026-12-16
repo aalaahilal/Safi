@@ -39,6 +39,9 @@ function home() {
       <div id="ask" class="hide" style="margin-top:12px">
         <input id="tn" maxlength="80" placeholder="مثال: حفل تخرج سارة">
         <button class="btn" id="go">ابدأ</button></div>`;
+  $app.classList.add('home');
+  const cta = document.querySelector('.hero-cta');
+  if (cta) cta.onclick = e => { e.preventDefault(); $app.classList.add('shown'); $app.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
   let busy = false;
   $app.querySelectorAll('.type').forEach(b => b.onclick = () => {
     const type = b.dataset.k;
