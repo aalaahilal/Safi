@@ -148,6 +148,7 @@ const meetCard = () => {
 };
 
 function renderPick() {
+  $app.classList.add('pick');
   const T = TYPES[S.trip.type] || TYPES.kashta;
   $app.innerHTML = `
     <div class="card"><h2>${T.icon} ${T.label}</h2>
