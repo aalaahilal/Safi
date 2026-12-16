@@ -36,7 +36,7 @@ const SAFI = (() => {
     'أضف المصروف': 'Add expense', 'احفظ التعديل': 'Save changes', 'إلغاء التعديل': 'Cancel editing',
     'أضف شخصين على الأقل من الأعلى.': 'Add at least two people above.',
     'بانتظار انضمام شخص آخر لتبدؤوا بإضافة المصاريف.': 'Waiting for another person to join so you can add expenses.',
-    'لا توجد مصاريف بعد': 'No expenses yet', 'التسوية': 'Settlement', 'الكل صافي': 'All settled', 'الكل صافي 🎉': 'All settled 🎉',
+    'لا توجد مصاريف بعد': 'No expenses yet', 'التسوية': 'Settlement', 'الأشخاص': 'People', 'المصاريف': 'Expenses', 'الربع': 'Group', 'مكان التجمع': 'Meeting point', 'الكل صافي': 'All settled', 'الكل صافي 🎉': 'All settled 🎉',
     'أرسل المصاريف والتسوية بالواتساب': 'Send expenses and settlement on WhatsApp',
     'ومض:': 'Wamd:', 'رقم ومض': 'Wamd number', 'مثال: 99998888': 'e.g. 99998888', 'حفظ': 'Save', 'تم الحفظ ✓': 'Saved ✓',
     'تعديل': 'Edit', 'حذف': 'Delete', '(أنت)': '(you)',

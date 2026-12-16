@@ -22,7 +22,7 @@ const pickMode = qs.get('m') === 'pick'; // شاشة اختيار الطريقة
 const tripLink = () => location.origin + location.pathname + '?t=' + tripId;
 const orgLink = () => tripLink() + '&m=org';
 let S = { trip: null, members: [], expenses: [] };
-let editingId = null, lastKey = null, otherOn = false, meetEdit = false;
+let editingId = null, lastKey = null, otherOn = false, meetEdit = false, tab = 'people';
 const MEET_RE = /^https:\/\/(www\.google\.com\/maps|google\.com\/maps|maps\.google\.com|maps\.app\.goo\.gl|goo\.gl\/maps|maps\.apple\.com|maps\.apple|www\.waze\.com|waze\.com|ul\.waze\.com)([/?#]\S*)?$/;
 const fmtNum = f => String(+(f / 1000).toFixed(3));
 
@@ -41,7 +41,7 @@ function home() {
         <button class="btn" id="go">ابدأ</button></div>`;
   $app.classList.add('home');
   const cta = document.querySelector('.hero-cta');
-  if (cta) cta.onclick = e => { e.preventDefault(); $app.classList.add('shown'); $app.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+  if (cta) cta.onclick = e => { e.preventDefault(); document.getElementById('hero').classList.add('gone'); $app.classList.add('shown'); window.scrollTo({ top: 0 }); };
   let busy = false;
   $app.querySelectorAll('.type').forEach(b => b.onclick = () => {
     const type = b.dataset.k;
@@ -122,10 +122,10 @@ const expenseCards = (c, extra = '') => `
       <p class="muted" style="margin-bottom:10px">يُقسَّم المبلغ بالتساوي على كل الربع</p>
       <button class="btn" id="add">${c.ed ? 'احفظ التعديل' : 'أضف المصروف'}</button>
       ${c.ed ? '<button class="btn ghost" id="cancel" style="margin-top:8px">إلغاء التعديل</button>' : ''}`}</div>`}
-    <div class="card"><h2>المصاريف · المجموع ${kd(c.total)}</h2>
+    <!--@list--><div class="card"><h2>المصاريف · المجموع ${kd(c.total)}</h2>
       ${S.expenses.map(e => `<div class="item"><div>${esc(e.title)}<small>${esc(nm(e.paid_by))} دفع · على الجميع</small></div>
         <div>${kd(e.amount_fils)} <button class="x e" data-e="${e.id}" title="تعديل">✎</button> <button class="x" data-d="${e.id}" title="حذف">×</button></div></div>`).join('') || '<p class="muted">لا توجد مصاريف بعد</p>'}</div>
-    <div class="card"><h2>التسوية</h2>
+    <!--@settle--><div class="card"><h2>التسوية</h2>
       ${extra}
       ${c.transfers.map(t => `<div class="tr">${esc(nm(t.from))} يحوّل ${kd(t.amount)} إلى ${esc(nm(t.to))}
         <div class="muted">${phoneOf(t.to) ? `ومض: <b dir="ltr">${esc(phoneOf(t.to))}</b> ` : ''}</div>
@@ -150,17 +150,29 @@ const meetCard = () => {
       ${t.meet_url ? '<button class="btn ghost" id="mclear" style="margin-top:8px">حذف الموقع</button>' : ''}`) + `</div>`;
 };
 
+const ICONS = {
+  meet: '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11z"/><circle cx="12" cy="10" r="2.5"/>',
+  people: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0"/><circle cx="17" cy="9" r="2.5"/><path d="M16 14.5a5 5 0 0 1 5.5 4.5"/>',
+  exp: '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2V3z"/><path d="M9 8h6M9 12h6"/>',
+  settle: '<path d="M7 7h12l-3-3M17 17H5l3 3"/>',
+  org: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>',
+};
+const svgI = k => `<svg viewBox="0 0 24 24">${ICONS[k]}</svg>`;
+const splitCards = html => { const [form, rest] = html.split('<!--@list-->'); const [list, settle] = rest.split('<!--@settle-->'); return { form, list, settle }; };
+const tabsBar = () => {
+  const T = [['meet', 'مكان التجمع', S.trip.meet_url ? '✓' : ''], ['people', 'الأشخاص', S.members.length || ''], ['exp', 'المصاريف', S.expenses.length || ''], ['settle', 'التسوية', '']];
+  return `<div class="tabs">${T.map(([k, l, n]) => `<button class="tab ${tab === k ? 'on' : ''}" data-tab="${k}">${svgI(k)}<span>${l}</span>${n !== '' ? `<i>${n}</i>` : ''}</button>`).join('')}</div>`;
+};
+
 function renderPick() {
   $app.classList.add('pick');
   const T = TYPES[S.trip.type] || TYPES.kashta;
   $app.innerHTML = `
     <div class="card"><h2>${T.icon} ${T.label}</h2>
-      ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}
-      <p class="muted" style="margin:10px 0 12px">كيف تبي تسجّل هذي الطلعة؟</p>
-      <button class="btn" id="pickorg">أنا المنظم: أسجّل كل شيء بنفسي</button>
-      <p class="muted" style="margin:6px 0 16px">كأنك المحاسب: تضيف الأسماء والمصاريف وتطلع لك التسوية، بدون ما يدخل أحد.</p>
-      <button class="btn alt" id="pickgroup">الربع: كل واحد يدخل بنفسه</button>
-      <p class="muted" style="margin-top:6px">ترسل الرابط للمجموعة، وكل واحد يكتب اسمه ورقمه ويضيف مصاريفه.</p></div>`;
+      ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}</div>
+    <div class="pickgrid">
+      <button class="tile" id="pickorg">${svgI('org')}<span>المنظم</span></button>
+      <button class="tile alt" id="pickgroup">${svgI('people')}<span>الربع</span></button></div>`;
   document.getElementById('pickorg').onclick = () => { location.href = orgLink(); };
   document.getElementById('pickgroup').onclick = () => { location.href = tripLink(); };
 }
@@ -171,38 +183,41 @@ function renderTrip() {
   const got = c.transfers.filter(t => t.to === me).reduce((a, t) => a + t.amount, 0);
   const extra = me && got && !phoneOf(me) ? `<div class="tr note">ستستلم ${kd(got)}. أضف رقم ومض ليحوّل لك الربع بسهولة:
         <div class="row" style="margin-top:8px"><input id="mp" inputmode="numeric" maxlength="14" placeholder="مثال: 99998888" style="margin:0"><button class="btn ghost" id="sp" style="flex:0 0 90px">حفظ</button></div></div>` : '';
+  const ex = splitCards(expenseCards(c, extra));
+  const people = `<div class="card"><h2>الربع (${S.members.length})</h2>
+      <div class="chips">${S.members.map(m => `<span class="chip m">${esc(m.name)}${m.id === me ? ' (أنت)' : ''}</span>`).join('') || '<span class="muted">ما أحد انضم بعد</span>'}</div>
+      ${me ? ''
+      : `<input id="mn" placeholder="اسمك"><input id="mp" inputmode="numeric" maxlength="14" placeholder="رقم ومض لاستلام التحويلات (اختياري)"><button class="btn" id="join">انضم</button>`}</div>`;
+  const panes = { meet: meetCard(), people, exp: ex.form + ex.list, settle: ex.settle };
   $app.innerHTML = `
     <div class="card"><h2>${T.icon} ${T.label}</h2>
       ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}
       <div class="row" style="margin-top:10px">
         <button class="btn alt" id="share">شارك الرابط بالواتساب</button>
         <button class="btn ghost" id="copy">نسخ الرابط</button></div></div>
-    ${meetCard()}
-    <div class="card"><h2>الربع (${S.members.length})</h2>
-      <div class="chips">${S.members.map(m => `<span class="chip m">${esc(m.name)}${m.id === me ? ' (أنت)' : ''}</span>`).join('') || '<span class="muted">ما أحد انضم بعد</span>'}</div>
-      ${me ? ''
-      : `<input id="mn" placeholder="اسمك"><input id="mp" inputmode="numeric" maxlength="14" placeholder="رقم ومض لاستلام التحويلات (اختياري)"><button class="btn" id="join">انضم</button>`}</div>
-    ${expenseCards(c, extra)}`;
+    ${tabsBar()}
+    ${panes[tab]}`;
   bind(T, c.transfers);
 }
 
 function renderOrg() {
   const c = ctx(null), T = c.T;
+  const ex = splitCards(expenseCards(c));
+  const people = `<div class="card"><h2>الأشخاص (${S.members.length})</h2>
+      <div class="chips">${S.members.map(m => `<span class="chip m">${esc(m.name)}${m.phone ? ` · <span dir="ltr">${esc(m.phone)}</span>` : ''} <button class="x e" data-ph="${m.id}" title="رقم ومض">☎</button><button class="x" data-rm="${m.id}" title="حذف">×</button></span>`).join('') || '<span class="muted">لا أحد بعد</span>'}</div>
+      <input id="on" placeholder="الاسم (أو عدة أسماء مفصولة بفاصلة)">
+      <button class="btn" id="oadd">أضف</button></div>`;
+  const panes = { meet: meetCard(), people, exp: ex.form + ex.list, settle: ex.settle };
   $app.innerHTML = `
     <div class="card"><h2>${T.icon} ${T.label} · المنظم</h2>
-      ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}
-      <p class="muted" style="margin-top:6px">أنت المحاسب: أضف الأشخاص ومصاريفهم، وتطلع لك التسوية كاملة.</p></div>
-    ${meetCard()}
-    <div class="card"><h2>الأشخاص (${S.members.length})</h2>
-      <div class="chips">${S.members.map(m => `<span class="chip m">${esc(m.name)}${m.phone ? ` · <span dir="ltr">${esc(m.phone)}</span>` : ''} <button class="x e" data-ph="${m.id}" title="رقم ومض">☎</button><button class="x" data-rm="${m.id}" title="حذف">×</button></span>`).join('') || '<span class="muted">لا أحد بعد، أضف الأسماء بالأسفل</span>'}</div>
-      <input id="on" placeholder="الاسم (أو عدة أسماء مفصولة بفاصلة)">
-      <button class="btn" id="oadd">أضف</button>
-      <p class="muted" style="margin-top:8px">☎ لإضافة رقم ومض لمن سيستلم تحويلاً، و× للحذف.</p></div>
-    ${expenseCards(c)}`;
+      ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}</div>
+    ${tabsBar()}
+    ${panes[tab]}`;
   bind(T, c.transfers);
 }
 
 function bind(T, transfers) {
+  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); window.scrollTo({ top: 0 }); });
   const link = tripLink(), $ = id => document.getElementById(id);
   if ($('share')) $('share').onclick = () => open('https://wa.me/?text=' + encodeURIComponent(W(`${S.trip.name}\nأضف مصاريفك هنا:`) + '\n' + link + (S.trip.meet_url ? '\n' + W('مكان التجمع:') + (S.trip.meet_note ? ' ' + S.trip.meet_note : '') + '\n' + S.trip.meet_url : '')));
   if ($('copy')) $('copy').onclick = () => navigator.clipboard.writeText(link).then(() => alert('تم نسخ الرابط'));
@@ -213,7 +228,7 @@ function bind(T, transfers) {
     if (S.members.some(m => nkey(m.name) === nkey(name))) return alert(DUP_MSG([name]));
     const { data, error } = await db.rpc('join_trip', { p_trip: tripId, p_name: name, p_phone: ph || '' });
     if (error) return alert(error.message);
-    localStorage.setItem('safi_me_' + tripId, data.id); lastKey = null; refresh();
+    localStorage.setItem('safi_me_' + tripId, data.id); lastKey = null; tab = 'exp'; refresh();
   };
   const saveMeet = async (url, note) => {
     if (url && !MEET_RE.test(url)) return alert('رابط الموقع غير صالح، الصق رابطاً من خرائط Google أو Apple أو Waze');
