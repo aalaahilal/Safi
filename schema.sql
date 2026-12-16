@@ -81,7 +81,7 @@ begin
   if (select count(*) from public.members where trip_id = p_trip) >= 60 then raise exception 'اكتمل عدد الأعضاء'; end if;
   if exists (select 1 from public.members where trip_id = p_trip
       and lower(regexp_replace(trim(name), '\s+', ' ', 'g')) = lower(regexp_replace(trim(p_name), '\s+', ' ', 'g'))) then
-    raise exception 'الاسم مكرر، أضف ما يميّزه (مثل: محمد ع)';
+    raise exception 'الاسم مكرر، اكتب الاسم الثنائي (مثل: محمد أحمد)';
   end if;
   insert into public.members(trip_id, name, phone)
   values (p_trip, left(trim(p_name), 40), nullif(p_phone, '')) returning * into r;
@@ -134,13 +134,23 @@ returns void language sql security definer set search_path = '' as $$
   delete from public.expenses where id = p_id and trip_id = p_trip;
 $$;
 
+create or replace function public.remove_member(p_trip uuid, p_member uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from public.expenses where trip_id = p_trip and paid_by = p_member) then
+    raise exception 'لا يمكن حذف شخص دفع مصروفاً، احذف مصاريفه أولاً';
+  end if;
+  delete from public.members where id = p_member and trip_id = p_trip;
+  if not found then raise exception 'العضو غير موجود'; end if;
+end $$;
+
 -- الصلاحيات: لا شيء للعامة، والدوال العامة فقط لـ anon
 revoke execute on function
   public.create_trip(text, text), public.get_trip(uuid), public.join_trip(uuid, text, text),
   public.set_phone(uuid, uuid, text), public._check_expense(uuid, uuid, uuid[]),
   public.add_expense(uuid, text, bigint, uuid, uuid[]),
   public.update_expense(uuid, uuid, text, bigint, uuid, uuid[]),
-  public.delete_expense(uuid, uuid)
+  public.delete_expense(uuid, uuid), public.remove_member(uuid, uuid)
 from public, anon, authenticated;
 grant execute on function
   public.create_trip(text, text),
@@ -149,5 +159,6 @@ grant execute on function
   public.set_phone(uuid, uuid, text),
   public.add_expense(uuid, text, bigint, uuid, uuid[]),
   public.update_expense(uuid, uuid, text, bigint, uuid, uuid[]),
-  public.delete_expense(uuid, uuid)
+  public.delete_expense(uuid, uuid),
+  public.remove_member(uuid, uuid)
 to anon;
