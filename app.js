@@ -160,9 +160,10 @@ const ICONS = {
 const svgI = k => `<svg viewBox="0 0 24 24">${ICONS[k]}</svg>`;
 const splitCards = html => { const [form, rest] = html.split('<!--@list-->'); const [list, settle] = rest.split('<!--@settle-->'); return { form, list, settle }; };
 const allPanes = p => ['meet', 'people', 'exp', 'settle'].map(k => `<section class="pane" id="pane-${k}">${p[k]}</section>`).join('');
+const TABCOL = { meet: '#1e90d6', people: '#e8602c', exp: '#22a06b', settle: '#5b5fe0' };
 const tabsBar = () => {
   const T = [['meet', 'مكان التجمع', S.trip.meet_url ? '✓' : ''], ['people', 'الأشخاص', S.members.length || ''], ['exp', 'المصاريف', S.expenses.length || ''], ['settle', 'التسوية', '']];
-  return `<div class="tabs">${T.map(([k, l, n]) => `<button class="tab ${tab === k ? 'on' : ''}" data-tab="${k}">${svgI(k)}<span>${l}</span>${n !== '' ? `<i>${n}</i>` : ''}</button>`).join('')}</div>`;
+  return `<div class="tabs ${tab ? '' : 'big'}">${T.map(([k, l, n]) => `<button class="tab ${tab === k ? 'on' : ''}" data-tab="${k}" style="--t:${TABCOL[k]}">${svgI(k)}<span>${l}</span>${n !== '' ? `<i>${n}</i>` : ''}</button>`).join('')}</div>`;
 };
 
 function renderPick() {
@@ -197,7 +198,7 @@ function renderTrip() {
         <button class="btn alt" id="share">شارك الرابط بالواتساب</button>
         <button class="btn ghost" id="copy">نسخ الرابط</button></div></div>
     ${tabsBar()}
-    ${panes[tab] || ''}`;
+    ${tab ? `<div class="pw">${panes[tab]}</div>` : ''}`;
   bind(T, c.transfers);
 }
 
@@ -213,7 +214,7 @@ function renderOrg() {
     <div class="card"><h2>${T.icon} ${T.label} · المنظم</h2>
       ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}</div>
     ${tabsBar()}
-    ${panes[tab] || ''}`;
+    ${tab ? `<div class="pw">${panes[tab]}</div>` : ''}`;
   bind(T, c.transfers);
 }
 
