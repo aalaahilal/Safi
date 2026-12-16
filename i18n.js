@@ -11,6 +11,8 @@ const SAFI = (() => {
     'صافي': 'Safi',
     'قسّم مصاريف طلعتك بدون حسابات ولا خلافات': 'Split your outing expenses with no math and no arguments',
     'رابط واحد، بدون تطبيق ولا تسجيل': 'One link, no app, no sign-up', 'ابدأ الآن': 'Start now',
+    'رابط واحد لكل طلعة، بدون تسجيل وبدون تطبيق': 'One link per outing, no sign-up and no app',
+    'رابط واحد بدون تسجيل': 'One link, no sign-up', 'تسوية بأقل عدد تحويلات': 'Settle with the fewest transfers', 'إرسال بالواتساب مع رقم ومض': 'Send on WhatsApp with the Wamd number',
     'بدون تسجيل': 'No sign-up', 'تسوية بأقل تحويلات': 'Fewest transfers', 'واتساب وومض': 'WhatsApp & Wamd',
     'اختر نوع الطلعة': 'Choose the outing type',
     'كشتة': 'Kashta', 'شاليه': 'Chalet', 'جاخور': 'Jakhoor', 'سفر': 'Travel', 'عيد ميلاد': 'Birthday',

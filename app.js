@@ -16,6 +16,7 @@ const TYPES = {
 };
 const qs = new URLSearchParams(location.search);
 const tripId = qs.get('t');
+if (tripId) { ['hero', 'feats'].forEach(i => document.getElementById(i)?.remove()); $app.classList.add('trip'); }
 const orgMode = qs.get('m') === 'org';   // المنظم (المحاسب): يسجّل الأسماء والمصاريف بنفسه
 const pickMode = qs.get('m') === 'pick'; // شاشة اختيار الطريقة بعد إنشاء الطلعة
 const tripLink = () => location.origin + location.pathname + '?t=' + tripId;
@@ -31,14 +32,12 @@ function home() {
     location.href = `?t=${data.id}&m=pick`;
   };
   $app.innerHTML = `
-    <section class="hero"><h2>قسّم مصاريف طلعتك بدون حسابات ولا خلافات</h2>
-      <p>رابط واحد، بدون تطبيق ولا تسجيل</p></section>
-    <div class="card" id="types"><h2>اختر نوع الطلعة</h2>
+    <h2 class="section-title" id="types">اختر نوع الطلعة</h2>
       <div class="types">${Object.entries(TYPES).map(([k, t]) =>
         `<button class="type" data-k="${k}"><span class="i">${t.icon}</span>${t.home || t.label}</button>`).join('')}</div>
       <div id="ask" class="hide" style="margin-top:12px">
         <input id="tn" maxlength="80" placeholder="مثال: حفل تخرج سارة">
-        <button class="btn" id="go">ابدأ</button></div></div>`;
+        <button class="btn" id="go">ابدأ</button></div>`;
   let busy = false;
   $app.querySelectorAll('.type').forEach(b => b.onclick = () => {
     const type = b.dataset.k;
