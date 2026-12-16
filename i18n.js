@@ -24,6 +24,8 @@ const SAFI = (() => {
     'الربع: كل واحد يدخل بنفسه': 'The group: everyone joins on their own',
     'ترسل الرابط للمجموعة، وكل واحد يكتب اسمه ورقمه ويضيف مصاريفه.': 'Send the link to the group; everyone enters their name and number and adds their expenses.',
     'المنظم': 'Organizer',
+    'أنا أنظّم الطلعة وأسجّل المصاريف': 'I organize the trip and log expenses',
+    'أنا من المجموعة وأبي أشوف حسابي': 'I am in the group and want to see my share',
     'أنت المحاسب: أضف الأشخاص ومصاريفهم، وتطلع لك التسوية كاملة.': 'You are the accountant: add the people and their expenses and get the full settlement.',
     'شارك الرابط بالواتساب': 'Share the link on WhatsApp', 'نسخ الرابط': 'Copy link', 'تم نسخ الرابط': 'Link copied',
     'ما أحد انضم بعد': 'Nobody has joined yet', 'لا أحد بعد، أضف الأسماء بالأسفل': 'No one yet, add names below',
