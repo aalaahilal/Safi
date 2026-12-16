@@ -132,6 +132,18 @@ main .card{box-shadow:0 10px 30px rgba(0,0,0,.28)}
 .menu a{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:700;font-size:16px}
 .menu a:hover{background:var(--warm)}
 .menu svg{width:22px;height:22px;fill:none;stroke:var(--orange);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+@media(min-width:900px){
+.hero h1{margin-bottom:clamp(10px,2.4vh,24px);line-height:1.3}
+.hero .hero-slogan{margin:0 0 clamp(20px,4.5vh,40px);font-size:28px;line-height:1.8}
+.hero-cta{margin-bottom:6px;padding:14px 52px;font-size:19px}
+.features{max-width:900px;padding-top:clamp(14px,3.5vh,34px)}
+.features-in{gap:40px}
+.feature{gap:14px}
+.f-icon{width:68px;height:68px}.f-icon svg{width:31px;height:31px}
+.feature h3{font-size:17px;line-height:1.7}
+.sharesite{margin-top:clamp(24px,5vh,56px);gap:24px;font-size:21px}
+.sharesite .qrbox{width:104px;height:104px}
+}
 </style>
 </head>
 <body>
@@ -157,6 +169,6 @@ main .card{box-shadow:0 10px 30px rgba(0,0,0,.28)}
 <script src="config.js?v=3"></script>
 <script src="i18n.js?v=11x"></script>
 <script src="qr.js?v=1"></script>
-<script src="app.js?v=54"></script>
+<script src="app.js?v=55"></script>
 </body>
 </html>
