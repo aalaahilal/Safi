@@ -94,7 +94,8 @@ const expenseCards = (c, extra = '') => `
       <div class="chips">${[...c.T.items, ...c.custom].map(i => `<button class="chip ${i === c.vTitle ? 'on' : ''}" data-i="${esc(i)}">${esc(i)}</button>`).join('')}<button class="chip ${c.showTitle ? 'on' : ''}" id="other">➕ أخرى</button></div>
       <input id="et" class="${c.showTitle ? '' : 'hide'}" placeholder="اكتب اسم البند" value="${esc(c.vTitle)}">
       <input id="ea" type="number" inputmode="decimal" step="0.001" min="0" placeholder="المبلغ بالدينار" value="${c.vAmount}">
-      <select id="payer">${c.ask ? '<option value="">من دفع؟</option>' : ''}${S.members.map(m => `<option value="${m.id}" ${m.id === c.payer ? 'selected' : ''}>${esc(m.name)} دفع</option>`).join('')}</select>
+      ${orgMode ? '' : `<input type="hidden" id="payer" value="${c.payer || ''}">`}
+      ${orgMode ? `<select id="payer">${c.ask ? '<option value="">من دفع؟</option>' : ''}${S.members.map(m => `<option value="${m.id}" ${m.id === c.payer ? 'selected' : ''}>${esc(m.name)} دفع</option>`).join('')}</select>` : ''}
       <p class="muted" style="margin-bottom:10px">يُقسَّم المبلغ بالتساوي على كل الربع</p>
       <button class="btn" id="add">${c.ed ? 'احفظ التعديل' : 'أضف المصروف'}</button>
       ${c.ed ? '<button class="btn ghost" id="cancel" style="margin-top:8px">إلغاء التعديل</button>' : ''}`}</div>`}
@@ -104,8 +105,7 @@ const expenseCards = (c, extra = '') => `
     <div class="card"><h2>التسوية</h2>
       ${extra}
       ${c.transfers.map(t => `<div class="tr">${esc(nm(t.from))} يحوّل ${kd(t.amount)} إلى ${esc(nm(t.to))}
-        <div class="muted">${phoneOf(t.to) ? `ومض: <b dir="ltr">${esc(phoneOf(t.to))}</b> ` : ''}</div>
-        <div class="chips" style="margin:6px 0 0">${phoneOf(t.to) ? `<button class="chip" data-cp="${esc(phoneOf(t.to))}">نسخ رقم ومض</button>` : ''}<button class="chip" data-cp="${fmtNum(t.amount)}">نسخ المبلغ</button></div></div>`).join('') || '<p class="muted">الكل صافي 🎉</p>'}
+        <div class="muted">${phoneOf(t.to) ? `ومض: <b dir="ltr">${esc(phoneOf(t.to))}</b> ` : ''}</div></div>`).join('') || '<p class="muted">الكل صافي 🎉</p>'}
       <div style="margin:10px 0">${S.members.map(m => `<div class="item"><span>${esc(m.name)}</span><b class="${c.bal[m.id] >= 0 ? 'pos' : 'neg'}">${c.bal[m.id] >= 0 ? '+' : '-'}${kd(Math.abs(c.bal[m.id]))}</b></div>`).join('')}</div>
       ${S.expenses.length ? '<button class="btn alt" id="wa">أرسل المصاريف والتسوية بالواتساب</button>' : ''}</div>`;
 
@@ -139,8 +139,7 @@ function renderTrip() {
         <button class="btn ghost" id="copy">نسخ الرابط</button></div></div>
     <div class="card"><h2>الربع (${S.members.length})</h2>
       <div class="chips">${S.members.map(m => `<span class="chip m">${esc(m.name)}${m.id === me ? ' (أنت)' : ''}</span>`).join('') || '<span class="muted">ما أحد انضم بعد</span>'}</div>
-      ${me ? (phoneOf(me) ? `<div class="muted" style="margin-bottom:6px">رقم ومض حقك:</div>
-        <div class="row"><input id="mp" inputmode="numeric" maxlength="14" placeholder="مثال: 99998888" value="${esc(phoneOf(me))}" style="margin:0"><button class="btn ghost" id="sp" style="flex:0 0 90px">حفظ</button></div>` : '')
+      ${me ? ''
       : `<input id="mn" placeholder="اسمك"><input id="mp" inputmode="numeric" maxlength="14" placeholder="رقم ومض لاستلام التحويلات (اختياري)"><button class="btn" id="join">انضم</button>`}</div>
     ${expenseCards(c, extra)}`;
   bind(T, c.transfers);
@@ -174,10 +173,6 @@ function bind(T, transfers) {
     if (error) return alert(error.message);
     localStorage.setItem('safi_me_' + tripId, data.id); lastKey = null; refresh();
   };
-  document.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => {
-    const old = b.textContent;
-    navigator.clipboard.writeText(b.dataset.cp).then(() => { b.textContent = 'تم النسخ ✓'; setTimeout(() => { b.textContent = old; }, 1500); }, () => alert(b.dataset.cp));
-  });
   if ($('oadd')) $('oadd').onclick = async () => {
     const names = $('on').value.split(/[,،\n]+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
     if (!names.length) return;
