@@ -28,9 +28,7 @@ function home() {
         `<button class="type ${k === type ? 'on' : ''}" data-k="${k}"><span class="i">${t.icon}</span>${t.label}</button>`).join('')}</div></div>
     <div class="card"><h2>اسم الطلعة</h2>
       <input id="tn" placeholder="مثال: كشتة الوفرة الخميس">
-      <button class="btn" id="go">ابدأ الطلعة</button>
-      <p class="muted" style="margin:12px 0 8px">الكل يدخل بنفسه ويضيف مصاريفه من الرابط.</p>
-      <button class="btn ghost" id="goorg">أنا المنظم: أضيف الجميع بنفسي</button></div>`;
+      <button class="btn" id="go">ابدأ الطلعة</button></div>`;
   $app.querySelectorAll('.type').forEach(b => b.onclick = () => {
     type = b.dataset.k; $app.querySelectorAll('.type').forEach(x => x.classList.toggle('on', x === b));
   });
@@ -41,7 +39,6 @@ function home() {
     location.href = `?t=${data.id}` + (org ? '&m=org' : '');
   };
   document.getElementById('go').onclick = create(false);
-  document.getElementById('goorg').onclick = create(true);
 }
 
 async function load() {
