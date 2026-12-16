@@ -3,7 +3,7 @@
 
 create table if not exists trips (
   id uuid primary key default gen_random_uuid(),
-  type text not null check (type in ('kashta','chalet','jakhoor')),
+  type text not null check (type in ('kashta','chalet','jakhoor','travel','birthday','custom')),
   name text not null,
   created_at timestamptz default now()
 );
@@ -162,3 +162,8 @@ grant execute on function
   public.delete_expense(uuid, uuid),
   public.remove_member(uuid, uuid)
 to anon;
+
+-- ترقية قواعد بيانات قديمة: السماح بأنواع الطلعات الجديدة
+alter table public.trips drop constraint if exists trips_type_check;
+alter table public.trips add constraint trips_type_check check (type in ('kashta','chalet','jakhoor','travel','birthday','custom'));
+

@@ -1,3 +1,5 @@
+SAFI.init();
+const W = SAFI.trText;
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -5,9 +7,12 @@ const kd = f => (f / 1000).toFixed(3).replace(/\.?0+$/, '') + ' د.ك';
 
 // أنواع الطلعات: أضف نوعاً جديداً هنا (وأضفه أيضاً في check داخل schema.sql)
 const TYPES = {
-  kashta:  { label: 'كشتة',  icon: '🔥', items: ['حطب', 'فحم', 'لحم', 'ماي', 'قهوة وشاي', 'بنزين', 'إيجار خيمة'] },
-  chalet:  { label: 'شاليه', icon: '🏖️', items: ['إيجار الشاليه', 'أكل', 'مشاوي', 'مشروبات', 'فحم', 'تأمين'] },
-  jakhoor: { label: 'جاخور',      icon: '🐎', items: ['دخول الجاخور', 'أكل', 'مشاوي', 'ماي', 'بنزين'] },
+  kashta:   { label: 'كشتة',     icon: '🔥', items: ['حطب', 'فحم', 'لحم', 'ماي', 'قهوة وشاي', 'بنزين', 'إيجار خيمة'] },
+  chalet:   { label: 'شاليه',    icon: '🏖️', items: ['إيجار الشاليه', 'أكل', 'مشاوي', 'مشروبات', 'فحم', 'تأمين'] },
+  jakhoor:  { label: 'جاخور',    icon: '🐎', items: ['دخول الجاخور', 'أكل', 'مشاوي', 'ماي', 'بنزين'] },
+  travel:   { label: 'سفر',      icon: '✈️', items: ['تذاكر', 'فندق', 'أكل', 'مواصلات', 'تأشيرة', 'تسوق'] },
+  birthday: { label: 'عيد ميلاد', icon: '🎂', items: ['كيكة', 'هدية', 'ديكور', 'أكل', 'مشروبات'] },
+  custom:   { label: 'مناسبة خاصة', home: 'تنظيم مناسبتك الخاصة', icon: '🎉', ask: true, items: ['أكل', 'مشروبات', 'إيجار', 'مواصلات', 'هدايا', 'تجهيزات'] },
 };
 const qs = new URLSearchParams(location.search);
 const tripId = qs.get('t');
@@ -20,18 +25,31 @@ let editingId = null, lastKey = null, otherOn = false;
 const fmtNum = f => String(+(f / 1000).toFixed(3));
 
 function home() {
+  const create = async (type, name, onFail) => {
+    const { data, error } = await db.rpc('create_trip', { p_type: type, p_name: name });
+    if (error) { onFail(); return alert('تعذر إنشاء الطلعة: ' + error.message); }
+    location.href = `?t=${data.id}&m=pick`;
+  };
   $app.innerHTML = `
     <div class="card"><h2>اختر نوع الطلعة</h2>
       <div class="types">${Object.entries(TYPES).map(([k, t]) =>
-        `<button class="type" data-k="${k}"><span class="i">${t.icon}</span>${t.label}</button>`).join('')}</div></div>`;
+        `<button class="type" data-k="${k}"><span class="i">${t.icon}</span>${t.home || t.label}</button>`).join('')}</div>
+      <div id="ask" class="hide" style="margin-top:12px">
+        <input id="tn" maxlength="80" placeholder="مثال: حفل تخرج سارة">
+        <button class="btn" id="go">ابدأ</button></div></div>`;
   let busy = false;
-  $app.querySelectorAll('.type').forEach(b => b.onclick = async () => {
-    if (busy) return; busy = true; b.classList.add('on');
+  $app.querySelectorAll('.type').forEach(b => b.onclick = () => {
     const type = b.dataset.k;
-    const { data, error } = await db.rpc('create_trip', { p_type: type, p_name: TYPES[type].label });
-    if (error) { busy = false; b.classList.remove('on'); return alert('تعذر إنشاء الطلعة: ' + error.message); }
-    location.href = `?t=${data.id}&m=pick`;
+    if (TYPES[type].ask) {   // المناسبة الخاصة: يكتب اسمها أولاً
+      b.classList.add('on'); document.getElementById('ask').classList.remove('hide'); document.getElementById('tn').focus(); return;
+    }
+    if (busy) return; busy = true; b.classList.add('on');
+    create(type, TYPES[type].label, () => { busy = false; b.classList.remove('on'); });
   });
+  document.getElementById('go').onclick = () => {
+    if (busy) return; busy = true;
+    create('custom', document.getElementById('tn').value.trim() || TYPES.custom.label, () => { busy = false; });
+  };
 }
 
 async function load() {
@@ -106,7 +124,7 @@ const expenseCards = (c, extra = '') => `
       ${extra}
       ${c.transfers.map(t => `<div class="tr">${esc(nm(t.from))} يحوّل ${kd(t.amount)} إلى ${esc(nm(t.to))}
         <div class="muted">${phoneOf(t.to) ? `ومض: <b dir="ltr">${esc(phoneOf(t.to))}</b> ` : ''}</div>
-        ${phoneOf(t.to) ? `<a class="btn alt" style="display:block;text-align:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/965${esc(phoneOf(t.to))}?text=${encodeURIComponent(`السلام عليكم ${nm(t.to)}، حوّلت لك ${kd(t.amount)} على ومض ${phoneOf(t.to)} (${S.trip.name})`)}">أرسل لـ ${esc(nm(t.to))} بالواتساب</a>` : ''}</div>`).join('') || '<p class="muted">الكل صافي 🎉</p>'}
+        ${phoneOf(t.to) ? `<a class="btn alt" style="display:block;text-align:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/965${esc(phoneOf(t.to))}?text=${encodeURIComponent(W(`السلام عليكم ${nm(t.to)}، حوّلت لك ${kd(t.amount)} على ومض ${phoneOf(t.to)} (${S.trip.name})`))}">أرسل لـ ${esc(nm(t.to))} بالواتساب</a>` : ''}</div>`).join('') || '<p class="muted">الكل صافي 🎉</p>'}
       <div style="margin:10px 0">${S.members.map(m => `<div class="item"><span>${esc(m.name)}</span><b class="${c.bal[m.id] >= 0 ? 'pos' : 'neg'}">${c.bal[m.id] >= 0 ? '+' : '-'}${kd(Math.abs(c.bal[m.id]))}</b></div>`).join('')}</div>
       ${S.expenses.length ? '<button class="btn alt" id="wa">أرسل المصاريف والتسوية بالواتساب</button>' : ''}</div>`;
 
@@ -116,7 +134,7 @@ function renderPick() {
   const T = TYPES[S.trip.type] || TYPES.kashta;
   $app.innerHTML = `
     <div class="card"><h2>${T.icon} ${T.label}</h2>
-      <p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>
+      ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}
       <p class="muted" style="margin:10px 0 12px">كيف تبي تسجّل هذي الطلعة؟</p>
       <button class="btn" id="pickorg">أنا المنظم: أسجّل كل شيء بنفسي</button>
       <p class="muted" style="margin:6px 0 16px">كأنك المحاسب: تضيف الأسماء والمصاريف وتطلع لك التسوية، بدون ما يدخل أحد.</p>
@@ -130,11 +148,11 @@ function renderTrip() {
   const me = localStorage.getItem('safi_me_' + tripId);
   const c = ctx(me), T = c.T;
   const got = c.transfers.filter(t => t.to === me).reduce((a, t) => a + t.amount, 0);
-  const extra = me && got && !phoneOf(me) ? `<div class="tr" style="background:#fff;border-color:#c8e1f2">ستستلم ${kd(got)}. أضف رقم ومض ليحوّل لك الربع بسهولة:
+  const extra = me && got && !phoneOf(me) ? `<div class="tr note">ستستلم ${kd(got)}. أضف رقم ومض ليحوّل لك الربع بسهولة:
         <div class="row" style="margin-top:8px"><input id="mp" inputmode="numeric" maxlength="14" placeholder="مثال: 99998888" style="margin:0"><button class="btn ghost" id="sp" style="flex:0 0 90px">حفظ</button></div></div>` : '';
   $app.innerHTML = `
     <div class="card"><h2>${T.icon} ${T.label}</h2>
-      <p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>
+      ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}
       <div class="row" style="margin-top:10px">
         <button class="btn alt" id="share">شارك الرابط بالواتساب</button>
         <button class="btn ghost" id="copy">نسخ الرابط</button></div></div>
@@ -150,7 +168,7 @@ function renderOrg() {
   const c = ctx(null), T = c.T;
   $app.innerHTML = `
     <div class="card"><h2>${T.icon} ${T.label} · المنظم</h2>
-      <p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>
+      ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}
       <p class="muted" style="margin-top:6px">أنت المحاسب: أضف الأشخاص ومصاريفهم، وتطلع لك التسوية كاملة.</p></div>
     <div class="card"><h2>الأشخاص (${S.members.length})</h2>
       <div class="chips">${S.members.map(m => `<span class="chip m">${esc(m.name)}${m.phone ? ` · <span dir="ltr">${esc(m.phone)}</span>` : ''} <button class="x e" data-ph="${m.id}" title="رقم ومض">☎</button><button class="x" data-rm="${m.id}" title="حذف">×</button></span>`).join('') || '<span class="muted">لا أحد بعد، أضف الأسماء بالأسفل</span>'}</div>
@@ -163,7 +181,7 @@ function renderOrg() {
 
 function bind(T, transfers) {
   const link = tripLink(), $ = id => document.getElementById(id);
-  if ($('share')) $('share').onclick = () => open('https://wa.me/?text=' + encodeURIComponent(`${S.trip.name}\nأضف مصاريفك هنا:\n${link}`));
+  if ($('share')) $('share').onclick = () => open('https://wa.me/?text=' + encodeURIComponent(W(`${S.trip.name}\nأضف مصاريفك هنا:`) + '\n' + link));
   if ($('copy')) $('copy').onclick = () => navigator.clipboard.writeText(link).then(() => alert('تم نسخ الرابط'));
   if ($('join')) $('join').onclick = async () => {
     const name = $('mn').value.trim(); if (!name) return;
@@ -244,7 +262,7 @@ function bind(T, transfers) {
     const lines = [...S.expenses].reverse().map(e => `• ${e.title}: ${kd(e.amount_fils)} (${nm(e.paid_by)} دفع، على الجميع)`);
     const txt = `${S.trip.name}\n\nالمصاريف:\n${lines.join('\n')}\n\nالمجموع: ${kd(total)}\n\nالتسوية:\n` +
       (transfers.length ? transfers.map(t => `• ${nm(t.from)} يحوّل ${kd(t.amount)} إلى ${nm(t.to)}${phoneOf(t.to) ? ' (ومض: ' + phoneOf(t.to) + ')' : ''}`).join('\n') : 'الكل صافي');
-    open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
+    open('https://wa.me/?text=' + encodeURIComponent(W(txt)), '_blank');
   };
 }
 

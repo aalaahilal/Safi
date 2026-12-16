@@ -1,51 +1,66 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>صافي · قسّم مصاريف الطلعة</title>
+<meta name="theme-color" content="#0a1128">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M30 4A28 28 0 0 0 30 60Z' fill='%23f0884f'/%3E%3Cpath d='M34 4A28 28 0 0 1 34 60Z' fill='%23e8602c'/%3E%3Cpath d='M18 33l9 9 19-20' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+<script>try{var d=document.documentElement,t=localStorage.getItem('safi_theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'),l=localStorage.getItem('safi_lang')==='en';d.dataset.theme=t;if(l){d.lang='en';d.dir='ltr'}}catch(e){}</script>
 <meta name="description" content="قسّم مصاريف الكشتة والشاليه والجاخور بين الربع برابط واحد وبدون تطبيق.">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap">
 <style>
-:root{--navy:#0a1128;--orange:#e8602c;--bg:#f7f8fc;--line:#dde1ee;--muted:#7b84a3}
+:root{--navy:#0a1128;--orange:#e8602c;--page:#fff;--bg:#f7f8fc;--surface:#fff;--ink:#0a1128;--line:#dde1ee;--muted:#7b84a3;--h2:#d4501c;--btn-alt:#0a1128;--chipm-bg:#eef6fc;--chipm-line:#c8e1f2;--warm:#fff4ee;--warm-line:#f6cdb8;--pos:#1a8a4a;--neg:#c33}
+:root[data-theme=dark]{--page:#0b1020;--bg:#141b36;--surface:#1b2447;--ink:#e9ecf7;--line:#2a3358;--muted:#98a2c6;--h2:#f0884f;--btn-alt:#2a3560;--chipm-bg:#1d2a4d;--chipm-line:#33426f;--warm:#3a2418;--warm-line:#6b3a22;--pos:#4cc77f;--neg:#ff7b7b}
 *{box-sizing:border-box;margin:0;padding:0}
-body{font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;background:#fff;color:var(--navy);line-height:1.7}
-header{background:var(--navy);color:#fff;padding:22px 20px 26px;position:relative;overflow:hidden}
+html{background:var(--page)}
+body{font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;background:var(--page);color:var(--ink);line-height:1.7;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+header{background:var(--navy);color:#fff;padding:16px 16px 22px;position:relative;overflow:hidden;flex:none}
 header::before{content:"";position:absolute;left:-70px;top:-90px;width:200px;height:200px;border-radius:50%;background:var(--orange)}
-header a{color:#fff;text-decoration:none;position:relative}
-header h1{font-size:28px}header h1 span{color:#f0884f}
-header p{color:#aab2cf;font-size:14px;position:relative}
-main{max-width:640px;margin:0 auto;padding:18px 16px 60px}
+header a{color:#fff;text-decoration:none}
+.bar{position:relative;display:flex;direction:ltr;justify-content:space-between;align-items:center;gap:12px}
+.tools{display:flex;gap:8px}
+.tools button{width:38px;height:38px;border-radius:50%;border:0;background:rgba(10,17,40,.55);color:#fff;font-size:17px;font-weight:700;cursor:pointer;font-family:inherit;line-height:1}
+.brand{display:flex;direction:rtl;align-items:center;gap:12px;flex:1;min-width:0}
+.brand svg{width:54px;height:54px;flex:none}
+.brandtxt{direction:rtl;text-align:right;flex:1;min-width:0}
+html[dir=ltr] .brandtxt{direction:ltr;text-align:left}
+header h1{font-size:28px;line-height:1.3}header h1 span{color:#f0884f}
+header p{color:#aab2cf;font-size:12px;line-height:1.5;margin-top:2px}
+main{width:100%;max-width:640px;margin:0 auto;padding:16px 16px 40px;flex:1}
 .card{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
-.card h2{font-size:14px;color:#d4501c;margin-bottom:10px}
-.types{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.type{border:2px solid var(--line);background:#fff;border-radius:12px;padding:12px 6px;text-align:center;cursor:pointer;font:inherit;color:inherit}
-.type .i{font-size:28px;display:block}
-.type.on{border-color:var(--orange);background:#fff4ee}
-input,select{width:100%;font:inherit;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;margin-bottom:10px}
-.btn{width:100%;font:inherit;font-weight:700;padding:12px;border:0;border-radius:10px;background:var(--orange);color:#fff;cursor:pointer}
-.btn.alt{background:var(--navy)}.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.card h2{font-size:14px;color:var(--h2);margin-bottom:10px}
+.types{display:grid;grid-template-columns:repeat(2,1fr);gap:12px}
+.type{border:2px solid var(--line);background:var(--surface);border-radius:14px;padding:18px 8px;text-align:center;cursor:pointer;font:inherit;font-weight:600;color:inherit;min-height:112px}
+.type .i{font-size:34px;display:block;line-height:1.3}
+.type.on{border-color:var(--orange);background:var(--warm)}
+input,select{width:100%;font:inherit;color:var(--ink);padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin-bottom:10px}
+.btn{display:block;width:100%;font:inherit;font-weight:700;padding:12px;border:0;border-radius:10px;background:var(--orange);color:#fff;cursor:pointer}
+.btn.alt{background:var(--btn-alt)}.btn.ghost{background:var(--surface);color:var(--ink);border:1px solid var(--line)}
 .row{display:flex;gap:8px}.row>*{flex:1}
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
-.chip{border:1px solid var(--line);background:#fff;border-radius:99px;padding:3px 12px;font-size:13px;cursor:pointer;font-family:inherit;color:inherit}
-.chip.m{cursor:default;background:#eef6fc;border-color:#c8e1f2}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:3px 12px;font-size:13px;cursor:pointer;font-family:inherit;color:inherit}
+.chip.m{cursor:default;background:var(--chipm-bg);border-color:var(--chipm-line)}
 .chip.on{background:var(--orange);border-color:var(--orange);color:#fff}
-.chk{display:flex;flex-wrap:wrap;gap:6px 14px;margin-bottom:10px;font-size:14px}
-.chk label{display:flex;gap:5px;align-items:center}.chk input{width:auto;margin:0}
 .item{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
 .item small{color:var(--muted);display:block}
-.x{background:none;border:0;color:#c33;cursor:pointer;font-size:18px}
-.x.e{color:var(--navy);font-size:16px}
-.tr{background:#fff4ee;border:1px solid #f6cdb8;border-radius:10px;padding:10px 12px;margin-bottom:8px;font-weight:600}
-.pos{color:#1a8a4a}.neg{color:#c33}.muted{color:var(--muted);font-size:13px}
+.x{background:none;border:0;color:var(--neg);cursor:pointer;font-size:18px}
+.x.e{color:var(--ink);font-size:16px}
+.tr{background:var(--warm);border:1px solid var(--warm-line);border-radius:10px;padding:10px 12px;margin-bottom:8px;font-weight:600}
+.tr.note{background:var(--surface);border-color:var(--chipm-line)}
+.pos{color:var(--pos)}.neg{color:var(--neg)}.muted{color:var(--muted);font-size:13px}
 .hide{display:none}
 </style>
 </head>
 <body>
-<header><a href="./"><h1>صافي<span>/Safi</span></h1></a><p>قسّم مصاريف الطلعة مع الربع برابط واحد</p></header>
+<header><div class="bar">
+<div class="tools"><button id="btnlang" type="button">EN</button><button id="btntheme" type="button">☾</button></div>
+<a href="./" class="brand"><svg viewBox="0 0 64 64" role="img" aria-label="Safi"><path d="M30 4A28 28 0 0 0 30 60Z" fill="#f0884f"/><path d="M34 4A28 28 0 0 1 34 60Z" fill="#e8602c"/><path d="M18 33l9 9 19-20" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="brandtxt"><h1>صافي<span>/Safi</span></h1><p>قسّم مصاريف الطلعة مع الربع برابط واحد</p></div></a>
+</div></header>
 <main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js?v=3"></script>
-<script src="app.js?v=12"></script>
+<script src="i18n.js?v=2"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>
