@@ -10,7 +10,7 @@ const SAFI = (() => {
     'قسّم مصاريف الطلعة مع الربع برابط واحد': 'Split your outing expenses with your group, one link',
     'صافي': 'Safi',
     'قسّم مصاريف طلعتك بدون حسابات ولا خلافات': 'Split your outing expenses with no math and no arguments',
-    'رابط واحد، بدون تطبيق ولا تسجيل': 'One link, no app, no sign-up', 'ابدأ الآن': 'Start now', 'لا تحمّل تطبيق': 'No app to download', 'ما يحتاج تسجيل دخول': 'No sign-in needed', 'ضغطة زر، توصل للكل': 'One tap, reaches everyone',
+    'رابط واحد، بدون تطبيق ولا تسجيل': 'One link, no app, no sign-up', 'ابدأ الآن': 'Start now', 'لا تحمّل تطبيق': 'No app to download', 'ما تحتاج تسجيل دخول': 'No sign-in needed', 'بضغطة زر، توصل للكل': 'One tap, reaches everyone',
     'رابط واحد لكل طلعة، بدون تسجيل وبدون تطبيق': 'One link per outing, no sign-up and no app',
     'رابط واحد بدون تسجيل': 'One link, no sign-up', 'تسوية بأقل عدد تحويلات': 'Settle with the fewest transfers', 'إرسال بالواتساب مع رقم ومض': 'Send on WhatsApp with the Wamd number', 'رابط واتس سريع': 'Quick WhatsApp link',
     'بدون تسجيل': 'No sign-up', 'تسوية بأقل تحويلات': 'Fewest transfers', 'واتساب وومض': 'WhatsApp & Wamd',
