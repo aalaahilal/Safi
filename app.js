@@ -105,7 +105,8 @@ const expenseCards = (c, extra = '') => `
     <div class="card"><h2>التسوية</h2>
       ${extra}
       ${c.transfers.map(t => `<div class="tr">${esc(nm(t.from))} يحوّل ${kd(t.amount)} إلى ${esc(nm(t.to))}
-        <div class="muted">${phoneOf(t.to) ? `ومض: <b dir="ltr">${esc(phoneOf(t.to))}</b> ` : ''}</div></div>`).join('') || '<p class="muted">الكل صافي 🎉</p>'}
+        <div class="muted">${phoneOf(t.to) ? `ومض: <b dir="ltr">${esc(phoneOf(t.to))}</b> ` : ''}</div>
+        ${phoneOf(t.to) ? `<a class="btn alt" style="display:block;text-align:center;text-decoration:none;margin-top:8px" target="_blank" rel="noopener" href="https://wa.me/965${esc(phoneOf(t.to))}?text=${encodeURIComponent(`السلام عليكم ${nm(t.to)}، حوّلت لك ${kd(t.amount)} على ومض ${phoneOf(t.to)} (${S.trip.name})`)}">أرسل لـ ${esc(nm(t.to))} بالواتساب</a>` : ''}</div>`).join('') || '<p class="muted">الكل صافي 🎉</p>'}
       <div style="margin:10px 0">${S.members.map(m => `<div class="item"><span>${esc(m.name)}</span><b class="${c.bal[m.id] >= 0 ? 'pos' : 'neg'}">${c.bal[m.id] >= 0 ? '+' : '-'}${kd(Math.abs(c.bal[m.id]))}</b></div>`).join('')}</div>
       ${S.expenses.length ? '<button class="btn alt" id="wa">أرسل المصاريف والتسوية بالواتساب</button>' : ''}</div>`;
 
