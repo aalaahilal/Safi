@@ -11,7 +11,8 @@ const TYPES = {
 };
 const qs = new URLSearchParams(location.search);
 const tripId = qs.get('t');
-const orgMode = qs.get('m') === 'org'; // صفحة المنظم: شخص واحد يضيف الجميع ومصاريفهم
+const orgMode = qs.get('m') === 'org';   // المنظم (المحاسب): يسجّل الأسماء والمصاريف بنفسه
+const pickMode = qs.get('m') === 'pick'; // شاشة اختيار الطريقة بعد إنشاء الطلعة
 const tripLink = () => location.origin + location.pathname + '?t=' + tripId;
 const orgLink = () => tripLink() + '&m=org';
 let S = { trip: null, members: [], expenses: [] };
@@ -34,7 +35,7 @@ function home() {
     const name = document.getElementById('tn').value.trim() || TYPES[type].label;
     const { data, error } = await db.rpc('create_trip', { p_type: type, p_name: name });
     if (error) return alert('تعذر إنشاء الطلعة: ' + error.message);
-    location.href = `?t=${data.id}` + (org ? '&m=org' : '');
+    location.href = `?t=${data.id}&m=pick`;
   };
   document.getElementById('go').onclick = create(false);
 }
@@ -71,7 +72,7 @@ function settle() {
 const phoneOf = id => (S.members.find(m => m.id === id) || {}).phone || '';
 const normPhone = p => { p = String(p || '').replace(/\D/g, ''); return p.length === 11 && p.startsWith('965') ? p.slice(3) : p; };
 const nkey = t => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase();
-const DUP_MSG = names => `الاسم مكرر: ${names.join('، ')}\nاكتب الاسم الثنائي (مثل: محمد أحمد) ليتميّز كل شخص`;
+const DUP_MSG = names => `الاسم مكرر: ${names.join('، ')}\nاكتب اسمك الثنائي (مثل: محمد أحمد) ليتميّز عن الذي دخل قبلك`;
 const nm = id => (S.members.find(m => m.id === id) || { name: '؟' }).name;
 
 function ctx(me) {
@@ -88,21 +89,21 @@ function ctx(me) {
   const custom = [...new Set(S.expenses.map(e => e.title))].filter(t => !T.items.includes(t));
   const total = S.expenses.reduce((s, e) => s + e.amount_fils, 0);
   const showTitle = otherOn || (!!vTitle && ![...T.items, ...custom].includes(vTitle));
-  return { T, ed, payer, vTitle, vAmount, bal, transfers, custom, total, showTitle };
+  return { T, ed, payer, vTitle, vAmount, bal, transfers, custom, total, showTitle, ask: !me, noForm: !orgMode && !me };
 }
 
 // بطاقات المصاريف والتسوية مشتركة بين صفحة الربع وصفحة المنظم
 const expenseCards = (c, extra = '') => `
-    <div class="card"><h2>${c.ed ? '✎ عدّل المصروف' : 'أضف مصروف'}</h2>
-      ${S.members.length < 2 ? '<p class="muted">أضف شخصين على الأقل لإضافة المصاريف.</p>' : `
-      <input id="ea" type="number" inputmode="decimal" step="0.001" min="0" placeholder="المبلغ بالدينار" value="${c.vAmount}">
+    ${c.noForm ? '' : `<div class="card"><h2>${c.ed ? '✎ عدّل المصروف' : 'أضف مصروف'}</h2>
+      ${S.members.length < 2 ? `<p class="muted">${orgMode ? 'أضف شخصين على الأقل من الأعلى.' : 'بانتظار انضمام شخص آخر لتبدؤوا بإضافة المصاريف.'}</p>` : `
       <div class="muted" style="margin-bottom:6px">اختر البند:</div>
       <div class="chips">${[...c.T.items, ...c.custom].map(i => `<button class="chip ${i === c.vTitle ? 'on' : ''}" data-i="${esc(i)}">${esc(i)}</button>`).join('')}<button class="chip ${c.showTitle ? 'on' : ''}" id="other">➕ أخرى</button></div>
       <input id="et" class="${c.showTitle ? '' : 'hide'}" placeholder="اكتب اسم البند" value="${esc(c.vTitle)}">
-      <select id="payer">${S.members.map(m => `<option value="${m.id}" ${m.id === c.payer ? 'selected' : ''}>${esc(m.name)} دفع</option>`).join('')}</select>
+      <input id="ea" type="number" inputmode="decimal" step="0.001" min="0" placeholder="المبلغ بالدينار" value="${c.vAmount}">
+      <select id="payer">${c.ask ? '<option value="">من دفع؟</option>' : ''}${S.members.map(m => `<option value="${m.id}" ${m.id === c.payer ? 'selected' : ''}>${esc(m.name)} دفع</option>`).join('')}</select>
       <p class="muted" style="margin-bottom:10px">يُقسَّم المبلغ بالتساوي على كل الربع</p>
       <button class="btn" id="add">${c.ed ? 'احفظ التعديل' : 'أضف المصروف'}</button>
-      ${c.ed ? '<button class="btn ghost" id="cancel" style="margin-top:8px">إلغاء التعديل</button>' : ''}`}</div>
+      ${c.ed ? '<button class="btn ghost" id="cancel" style="margin-top:8px">إلغاء التعديل</button>' : ''}`}</div>`}
     <div class="card"><h2>المصاريف · المجموع ${kd(c.total)}</h2>
       ${S.expenses.map(e => `<div class="item"><div>${esc(e.title)}<small>${esc(nm(e.paid_by))} دفع · على الجميع</small></div>
         <div>${kd(e.amount_fils)} <button class="x e" data-e="${e.id}" title="تعديل">✎</button> <button class="x" data-d="${e.id}" title="حذف">×</button></div></div>`).join('') || '<p class="muted">لا توجد مصاريف بعد</p>'}</div>
@@ -114,7 +115,21 @@ const expenseCards = (c, extra = '') => `
       <div style="margin:10px 0">${S.members.map(m => `<div class="item"><span>${esc(m.name)}</span><b class="${c.bal[m.id] >= 0 ? 'pos' : 'neg'}">${c.bal[m.id] >= 0 ? '+' : '-'}${kd(Math.abs(c.bal[m.id]))}</b></div>`).join('')}</div>
       ${S.expenses.length ? '<button class="btn alt" id="wa">أرسل المصاريف والتسوية بالواتساب</button>' : ''}</div>`;
 
-function render() { return orgMode ? renderOrg() : renderTrip(); }
+function render() { return pickMode ? renderPick() : orgMode ? renderOrg() : renderTrip(); }
+
+function renderPick() {
+  const T = TYPES[S.trip.type] || TYPES.kashta;
+  $app.innerHTML = `
+    <div class="card"><h2>${T.icon} ${T.label}</h2>
+      <p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>
+      <p class="muted" style="margin:10px 0 12px">كيف تبي تسجّل هذي الطلعة؟</p>
+      <button class="btn" id="pickorg">أنا المنظم: أسجّل كل شيء بنفسي</button>
+      <p class="muted" style="margin:6px 0 16px">كأنك المحاسب: تضيف الأسماء والمصاريف وتطلع لك التسوية، بدون ما يدخل أحد.</p>
+      <button class="btn alt" id="pickgroup">الربع: كل واحد يدخل بنفسه</button>
+      <p class="muted" style="margin-top:6px">ترسل الرابط للمجموعة، وكل واحد يكتب اسمه ورقمه ويضيف مصاريفه.</p></div>`;
+  document.getElementById('pickorg').onclick = () => { location.href = orgLink(); };
+  document.getElementById('pickgroup').onclick = () => { location.href = tripLink(); };
+}
 
 function renderTrip() {
   const me = localStorage.getItem('safi_me_' + tripId);
@@ -127,18 +142,12 @@ function renderTrip() {
       <p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>
       <div class="row" style="margin-top:10px">
         <button class="btn alt" id="share">شارك الرابط بالواتساب</button>
-        <button class="btn ghost" id="copy">نسخ الرابط</button></div>
-      <button class="btn ghost" id="toorg" style="margin-top:8px">صفحة المنظم: أضيف الجميع بنفسي</button></div>
+        <button class="btn ghost" id="copy">نسخ الرابط</button></div></div>
     <div class="card"><h2>الربع (${S.members.length})</h2>
-      ${me || !S.members.length
-        ? `<div class="chips">${S.members.map(m => `<span class="chip m">${esc(m.name)}${m.id === me ? ' (أنت)' : ''}</span>`).join('') || '<span class="muted">ما أحد انضم بعد</span>'}</div>`
-        : `<div class="muted" style="margin-bottom:6px">من أنت؟ اضغط على اسمك:</div>
-           <div class="chips">${S.members.map(m => `<button class="chip" data-claim="${m.id}">${esc(m.name)}</button>`).join('')}</div>
-           <div class="muted" style="margin:4px 0 8px">أو انضم كشخص جديد:</div>`}
-      ${me ? `${phoneOf(me) ? `<div class="muted" style="margin-bottom:6px">رقم ومض حقك:</div>
-        <div class="row"><input id="mp" inputmode="numeric" maxlength="14" placeholder="مثال: 99998888" value="${esc(phoneOf(me))}" style="margin:0"><button class="btn ghost" id="sp" style="flex:0 0 90px">حفظ</button></div>` : ''}
-        <button class="btn ghost" id="notme" style="margin-top:8px">لست ${esc(nm(me))}؟ غيّر</button>`
-      : `<input id="mn" placeholder="اسمك الثنائي"><button class="btn" id="join">انضم</button>`}</div>
+      <div class="chips">${S.members.map(m => `<span class="chip m">${esc(m.name)}${m.id === me ? ' (أنت)' : ''}</span>`).join('') || '<span class="muted">ما أحد انضم بعد</span>'}</div>
+      ${me ? (phoneOf(me) ? `<div class="muted" style="margin-bottom:6px">رقم ومض حقك:</div>
+        <div class="row"><input id="mp" inputmode="numeric" maxlength="14" placeholder="مثال: 99998888" value="${esc(phoneOf(me))}" style="margin:0"><button class="btn ghost" id="sp" style="flex:0 0 90px">حفظ</button></div>` : '')
+      : `<input id="mn" placeholder="اسمك"><input id="mp" inputmode="numeric" maxlength="14" placeholder="رقم ومض لاستلام التحويلات (اختياري)"><button class="btn" id="join">انضم</button>`}</div>
     ${expenseCards(c, extra)}`;
   bind(T, c.transfers);
 }
@@ -146,16 +155,12 @@ function renderTrip() {
 function renderOrg() {
   const c = ctx(null), T = c.T;
   $app.innerHTML = `
-    <div class="card"><h2>${T.icon} ${T.label} · صفحة المنظم</h2>
+    <div class="card"><h2>${T.icon} ${T.label} · المنظم</h2>
       <p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>
-      <p class="muted" style="margin:6px 0 10px">أضف الأشخاص ومصاريفهم بنفسك واحصل على التسوية كاملة. ومن يريد يدخل بنفسه يشاركه الرابط.</p>
-      <div class="row">
-        <button class="btn alt" id="share">شارك رابط الربع</button>
-        <button class="btn ghost" id="copy">نسخ الرابط</button></div>
-      <button class="btn ghost" id="totrip" style="margin-top:8px">صفحة الربع</button></div>
+      <p class="muted" style="margin-top:6px">أنت المحاسب: أضف الأشخاص ومصاريفهم، وتطلع لك التسوية كاملة.</p></div>
     <div class="card"><h2>الأشخاص (${S.members.length})</h2>
       <div class="chips">${S.members.map(m => `<span class="chip m">${esc(m.name)}${m.phone ? ` · <span dir="ltr">${esc(m.phone)}</span>` : ''} <button class="x e" data-ph="${m.id}" title="رقم ومض">☎</button><button class="x" data-rm="${m.id}" title="حذف">×</button></span>`).join('') || '<span class="muted">لا أحد بعد، أضف الأسماء بالأسفل</span>'}</div>
-      <input id="on" placeholder="الاسم الثنائي (أو عدة أسماء مفصولة بفاصلة)">
+      <input id="on" placeholder="الاسم (أو عدة أسماء مفصولة بفاصلة)">
       <button class="btn" id="oadd">أضف</button>
       <p class="muted" style="margin-top:8px">☎ لإضافة رقم ومض لمن سيستلم تحويلاً، و× للحذف.</p></div>
     ${expenseCards(c)}`;
@@ -164,12 +169,14 @@ function renderOrg() {
 
 function bind(T, transfers) {
   const link = tripLink(), $ = id => document.getElementById(id);
-  $('share').onclick = () => open('https://wa.me/?text=' + encodeURIComponent(`${S.trip.name}\nأضف مصاريفك هنا:\n${link}`));
-  $('copy').onclick = () => navigator.clipboard.writeText(link).then(() => alert('تم نسخ الرابط'));
+  if ($('share')) $('share').onclick = () => open('https://wa.me/?text=' + encodeURIComponent(`${S.trip.name}\nأضف مصاريفك هنا:\n${link}`));
+  if ($('copy')) $('copy').onclick = () => navigator.clipboard.writeText(link).then(() => alert('تم نسخ الرابط'));
   if ($('join')) $('join').onclick = async () => {
     const name = $('mn').value.trim(); if (!name) return;
+    const ph = normPhone($('mp').value);
+    if (ph && ph.length !== 8) return alert('رقم الهاتف لازم يكون 8 أرقام');
     if (S.members.some(m => nkey(m.name) === nkey(name))) return alert(DUP_MSG([name]));
-    const { data, error } = await db.rpc('join_trip', { p_trip: tripId, p_name: name, p_phone: '' });
+    const { data, error } = await db.rpc('join_trip', { p_trip: tripId, p_name: name, p_phone: ph || '' });
     if (error) return alert(error.message);
     localStorage.setItem('safi_me_' + tripId, data.id); lastKey = null; refresh();
   };
@@ -177,12 +184,6 @@ function bind(T, transfers) {
     const old = b.textContent;
     navigator.clipboard.writeText(b.dataset.cp).then(() => { b.textContent = 'تم النسخ ✓'; setTimeout(() => { b.textContent = old; }, 1500); }, () => alert(b.dataset.cp));
   });
-  document.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => {
-    localStorage.setItem('safi_me_' + tripId, b.dataset.claim); lastKey = null; render();
-  });
-  if ($('notme')) $('notme').onclick = () => { localStorage.removeItem('safi_me_' + tripId); lastKey = null; render(); };
-  if ($('toorg')) $('toorg').onclick = () => { location.href = orgLink(); };
-  if ($('totrip')) $('totrip').onclick = () => { location.href = tripLink(); };
   if ($('oadd')) $('oadd').onclick = async () => {
     const names = $('on').value.split(/[,،\n]+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
     if (!names.length) return;
@@ -232,7 +233,7 @@ function bind(T, transfers) {
   if ($('add')) $('add').onclick = async () => {
     const title = $('et').value.trim(), fils = Math.round(parseFloat($('ea').value) * 1000);
     const split = S.members.map(m => m.id);
-    if (!(fils > 0)) return alert('اكتب المبلغ'); if (!title) return alert('اختر البند أو اكتب اسمه');
+    if (!title) return alert('اختر البند أو اكتب اسمه'); if (!(fils > 0)) return alert('اكتب المبلغ'); if (!$('payer').value) return alert('اختر من دفع');
     const row = { p_trip: tripId, p_title: title, p_amount: fils, p_paid_by: $('payer').value, p_split: split };
     const { error } = editingId
       ? await db.rpc('update_expense', { ...row, p_id: editingId })
