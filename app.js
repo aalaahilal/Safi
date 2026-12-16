@@ -22,7 +22,7 @@ const pickMode = qs.get('m') === 'pick'; // شاشة اختيار الطريقة
 const tripLink = () => location.origin + location.pathname + '?t=' + tripId;
 const orgLink = () => tripLink() + '&m=org';
 let S = { trip: null, members: [], expenses: [] };
-let editingId = null, lastKey = null, otherOn = false, meetEdit = false, tab = 'people';
+let editingId = null, lastKey = null, otherOn = false, meetEdit = false, tab = 'meet';
 const MEET_RE = /^https:\/\/(www\.google\.com\/maps|google\.com\/maps|maps\.google\.com|maps\.app\.goo\.gl|goo\.gl\/maps|maps\.apple\.com|maps\.apple|www\.waze\.com|waze\.com|ul\.waze\.com)([/?#]\S*)?$/;
 const fmtNum = f => String(+(f / 1000).toFixed(3));
 
@@ -159,6 +159,7 @@ const ICONS = {
 };
 const svgI = k => `<svg viewBox="0 0 24 24">${ICONS[k]}</svg>`;
 const splitCards = html => { const [form, rest] = html.split('<!--@list-->'); const [list, settle] = rest.split('<!--@settle-->'); return { form, list, settle }; };
+const allPanes = p => ['meet', 'people', 'exp', 'settle'].map(k => `<section class="pane" id="pane-${k}">${p[k]}</section>`).join('');
 const tabsBar = () => {
   const T = [['meet', 'مكان التجمع', S.trip.meet_url ? '✓' : ''], ['people', 'الأشخاص', S.members.length || ''], ['exp', 'المصاريف', S.expenses.length || ''], ['settle', 'التسوية', '']];
   return `<div class="tabs">${T.map(([k, l, n]) => `<button class="tab ${tab === k ? 'on' : ''}" data-tab="${k}">${svgI(k)}<span>${l}</span>${n !== '' ? `<i>${n}</i>` : ''}</button>`).join('')}</div>`;
@@ -196,7 +197,7 @@ function renderTrip() {
         <button class="btn alt" id="share">شارك الرابط بالواتساب</button>
         <button class="btn ghost" id="copy">نسخ الرابط</button></div></div>
     ${tabsBar()}
-    ${panes[tab]}`;
+    ${allPanes(panes)}`;
   bind(T, c.transfers);
 }
 
@@ -212,12 +213,12 @@ function renderOrg() {
     <div class="card"><h2>${T.icon} ${T.label} · المنظم</h2>
       ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}</div>
     ${tabsBar()}
-    ${panes[tab]}`;
+    ${allPanes(panes)}`;
   bind(T, c.transfers);
 }
 
 function bind(T, transfers) {
-  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; render(); window.scrollTo({ top: 0 }); });
+  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = b.dataset.tab; document.querySelectorAll('[data-tab]').forEach(x => x.classList.toggle('on', x === b)); const el = document.getElementById('pane-' + tab); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - 130, behavior: 'smooth' }); });
   const link = tripLink(), $ = id => document.getElementById(id);
   if ($('share')) $('share').onclick = () => open('https://wa.me/?text=' + encodeURIComponent(W(`${S.trip.name}\nأضف مصاريفك هنا:`) + '\n' + link + (S.trip.meet_url ? '\n' + W('مكان التجمع:') + (S.trip.meet_note ? ' ' + S.trip.meet_note : '') + '\n' + S.trip.meet_url : '')));
   if ($('copy')) $('copy').onclick = () => navigator.clipboard.writeText(link).then(() => alert('تم نسخ الرابط'));
@@ -228,7 +229,7 @@ function bind(T, transfers) {
     if (S.members.some(m => nkey(m.name) === nkey(name))) return alert(DUP_MSG([name]));
     const { data, error } = await db.rpc('join_trip', { p_trip: tripId, p_name: name, p_phone: ph || '' });
     if (error) return alert(error.message);
-    localStorage.setItem('safi_me_' + tripId, data.id); lastKey = null; tab = 'exp'; refresh();
+    localStorage.setItem('safi_me_' + tripId, data.id); lastKey = null; tab = 'exp'; refresh(); setTimeout(() => { const el = document.getElementById('pane-exp'); el && el.scrollIntoView({ behavior: 'smooth' }); }, 300);
   };
   const saveMeet = async (url, note) => {
     if (url && !MEET_RE.test(url)) return alert('رابط الموقع غير صالح، الصق رابطاً من خرائط Google أو Apple أو Waze');
