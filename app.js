@@ -173,7 +173,7 @@ function renderPick() {
       ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}</div>
     <div class="pickgrid">
       <button class="tile" id="pickorg">${svgI('org')}<span>المنظم</span><small>أنا أنظّم الطلعة وأسجّل المصاريف</small></button>
-      <button class="tile alt" id="pickgroup">${svgI('people')}<span>الربع</span><small>أنا من المجموعة وأبي أشوف حسابي</small></button></div>`;
+      <button class="tile alt" id="pickgroup">${svgI('people')}<span>الربع</span><small>أنا من المجموعة وأبي أضيف بياناتي</small></button></div>`;
   document.getElementById('pickorg').onclick = () => { location.href = orgLink(); };
   document.getElementById('pickgroup').onclick = () => { location.href = tripLink(); };
 }
