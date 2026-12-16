@@ -20,24 +20,18 @@ let editingId = null, lastKey = null, otherOn = false;
 const fmtNum = f => String(+(f / 1000).toFixed(3));
 
 function home() {
-  let type = 'kashta';
   $app.innerHTML = `
-    <div class="card"><h2>نوع الطلعة</h2>
+    <div class="card"><h2>اختر نوع الطلعة</h2>
       <div class="types">${Object.entries(TYPES).map(([k, t]) =>
-        `<button class="type ${k === type ? 'on' : ''}" data-k="${k}"><span class="i">${t.icon}</span>${t.label}</button>`).join('')}</div></div>
-    <div class="card"><h2>اسم الطلعة</h2>
-      <input id="tn" placeholder="مثال: كشتة الوفرة الخميس">
-      <button class="btn" id="go">ابدأ الطلعة</button></div>`;
-  $app.querySelectorAll('.type').forEach(b => b.onclick = () => {
-    type = b.dataset.k; $app.querySelectorAll('.type').forEach(x => x.classList.toggle('on', x === b));
-  });
-  const create = org => async () => {
-    const name = document.getElementById('tn').value.trim() || TYPES[type].label;
-    const { data, error } = await db.rpc('create_trip', { p_type: type, p_name: name });
-    if (error) return alert('تعذر إنشاء الطلعة: ' + error.message);
+        `<button class="type" data-k="${k}"><span class="i">${t.icon}</span>${t.label}</button>`).join('')}</div></div>`;
+  let busy = false;
+  $app.querySelectorAll('.type').forEach(b => b.onclick = async () => {
+    if (busy) return; busy = true; b.classList.add('on');
+    const type = b.dataset.k;
+    const { data, error } = await db.rpc('create_trip', { p_type: type, p_name: TYPES[type].label });
+    if (error) { busy = false; b.classList.remove('on'); return alert('تعذر إنشاء الطلعة: ' + error.message); }
     location.href = `?t=${data.id}&m=pick`;
-  };
-  document.getElementById('go').onclick = create(false);
+  });
 }
 
 async function load() {
