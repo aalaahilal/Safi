@@ -242,8 +242,8 @@ function bind(T, transfers) {
   if ($('wa')) $('wa').onclick = () => {
     const total = S.expenses.reduce((s, e) => s + e.amount_fils, 0);
     const lines = [...S.expenses].reverse().map(e => `• ${e.title}: ${kd(e.amount_fils)} (${nm(e.paid_by)} دفع، على الجميع)`);
-    const txt = `${T.icon} ${S.trip.name}\n\n📋 المصاريف:\n${lines.join('\n')}\n\n💰 المجموع: ${kd(total)}\n\n🔁 التسوية:\n` +
-      (transfers.length ? transfers.map(t => `• ${nm(t.from)} يحوّل ${kd(t.amount)} إلى ${nm(t.to)}${phoneOf(t.to) ? ' (ومض: ' + phoneOf(t.to) + ')' : ''}`).join('\n') : 'الكل صافي 🎉');
+    const txt = `${S.trip.name}\n\nالمصاريف:\n${lines.join('\n')}\n\nالمجموع: ${kd(total)}\n\nالتسوية:\n` +
+      (transfers.length ? transfers.map(t => `• ${nm(t.from)} يحوّل ${kd(t.amount)} إلى ${nm(t.to)}${phoneOf(t.to) ? ' (ومض: ' + phoneOf(t.to) + ')' : ''}`).join('\n') : 'الكل صافي');
     open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
   };
 }
