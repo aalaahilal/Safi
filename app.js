@@ -55,6 +55,7 @@ function home() {
   $app.classList.add('home');
   const cta = document.querySelector('.hero-cta');
   if (cta) cta.onclick = e => { e.preventDefault(); document.getElementById('hero').classList.add('gone'); $app.classList.add('shown'); window.scrollTo({ top: 0 }); };
+  if (new URLSearchParams(location.search).get('go') === 'types' && cta) cta.click();
   let busy = false;
   $app.querySelectorAll('.type').forEach(b => b.onclick = () => {
     const type = b.dataset.k;
@@ -339,3 +340,11 @@ function bind(T, transfers) {
 async function refresh() { if (await load()) render(); }
 if (!tripId) home();
 else { refresh(); document.addEventListener('visibilitychange', () => !document.hidden && refresh()); }
+
+{ const mb = document.getElementById('btnmenu'), mn = document.getElementById('menu');
+  if (mb && mn) {
+    const close = () => { mn.hidden = true; mb.setAttribute('aria-expanded', 'false'); };
+    mb.onclick = e => { e.stopPropagation(); mn.hidden = !mn.hidden; mb.setAttribute('aria-expanded', String(!mn.hidden)); };
+    document.addEventListener('click', e => { if (!mn.contains(e.target)) close(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+  } }

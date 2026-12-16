@@ -124,17 +124,26 @@ main .card{box-shadow:0 10px 30px rgba(0,0,0,.28)}
 .thead h2,.thead p,.type b{color:#fff}
 .type .i{background:color-mix(in srgb,var(--t) 30%,#141d44)}
 .tile span{color:var(--orange)}
+.menubtn{justify-self:start;position:relative;width:44px;height:44px;border:0;border-radius:50%;background:transparent;color:var(--ink);display:grid;place-items:center;padding:0;cursor:pointer}
+.menubtn:hover{background:var(--warm)}
+.menubtn svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.menu{position:fixed;top:61px;inset-inline-start:10px;z-index:60;min-width:230px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:18px;padding:8px;box-shadow:0 18px 40px rgba(0,0,0,.35)}
+.menu[hidden]{display:none}
+.menu a{display:flex;align-items:center;gap:12px;padding:13px 14px;border-radius:12px;color:var(--ink);text-decoration:none;font-weight:700;font-size:16px}
+.menu a:hover{background:var(--warm)}
+.menu svg{width:22px;height:22px;fill:none;stroke:var(--orange);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 </style>
 </head>
 <body>
 <header class="topbar"><div class="topbar-in">
-<span></span>
+<button class="menubtn" id="btnmenu" type="button" aria-label="Menu" aria-expanded="false"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"></path></svg></button>
 <a href="./" class="brand"><svg viewBox="0 0 64 64" role="img" aria-label="Safi"><path d="M30 4A28 28 0 0 0 30 60Z" fill="#f0884f"/><path d="M34 4A28 28 0 0 1 34 60Z" fill="#e8602c"/><path d="M18 33l9 9 19-20" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg><b>صافي</b></a>
 <div class="tools">
 <button id="btnlang" type="button" aria-label="Language"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"></circle><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"></path></svg></button>
 <button id="btntheme" type="button" aria-label="Theme"><svg class="icon-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"></path></svg><svg class="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6L7 7M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"></path></svg></button>
 </div>
 </div></header>
+<nav class="menu" id="menu" hidden><a href="./" data-go="home"><svg viewBox="0 0 24 24"><path d="M3 11l9-7.5 9 7.5M5.5 9.5V20h13V9.5"/></svg><span>الرئيسية</span></a><a href="./?go=types" data-go="types"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2.2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2.2"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2.2"/><rect x="13" y="13" width="7.5" height="7.5" rx="2.2"/></svg><span>اختر نوع الطلعة</span></a></nav>
 <section class="hero" id="hero"><div class="hero-in"><h1>صافي</h1><p class="hero-slogan">قسّم مصاريف طلعتك بدون حسابات ولا خلافات</p><a class="hero-cta" href="#types">ابدأ الآن</a></div>
 <section class="features" id="feats"><div class="features-in">
 <div class="feature"><span class="f-icon" style="--c:#6fe0b0"><svg viewBox="0 0 24 24"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2.2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2.2"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2.2"/><path d="M16.8 13v7.5M13 16.8h7.5"/></svg></span><h3>جهّز كل طلعاتك</h3></div>
@@ -148,6 +157,6 @@ main .card{box-shadow:0 10px 30px rgba(0,0,0,.28)}
 <script src="config.js?v=3"></script>
 <script src="i18n.js?v=11x"></script>
 <script src="qr.js?v=1"></script>
-<script src="app.js?v=53"></script>
+<script src="app.js?v=54"></script>
 </body>
 </html>
