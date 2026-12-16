@@ -16,8 +16,6 @@ const tripLink = () => location.origin + location.pathname + '?t=' + tripId;
 const orgLink = () => tripLink() + '&m=org';
 let S = { trip: null, members: [], expenses: [] };
 let editingId = null, lastKey = null, otherOn = false;
-const profile = () => { try { return JSON.parse(localStorage.getItem('safi_profile') || 'null') || {}; } catch (e) { return {}; } };
-const saveProfile = p => { try { localStorage.setItem('safi_profile', JSON.stringify({ ...profile(), ...p })); } catch (e) {} };
 const fmtNum = f => String(+(f / 1000).toFixed(3));
 
 function home() {
@@ -121,8 +119,6 @@ function render() { return orgMode ? renderOrg() : renderTrip(); }
 function renderTrip() {
   const me = localStorage.getItem('safi_me_' + tripId);
   const c = ctx(me), T = c.T;
-  if (me && !profile().name) saveProfile({ name: nm(me), phone: phoneOf(me) });
-  const prof = profile();
   const got = c.transfers.filter(t => t.to === me).reduce((a, t) => a + t.amount, 0);
   const extra = me && got && !phoneOf(me) ? `<div class="tr" style="background:#fff;border-color:#c8e1f2">ستستلم ${kd(got)}. أضف رقم ومض ليحوّل لك الربع بسهولة:
         <div class="row" style="margin-top:8px"><input id="mp" inputmode="numeric" maxlength="14" placeholder="مثال: 99998888" style="margin:0"><button class="btn ghost" id="sp" style="flex:0 0 90px">حفظ</button></div></div>` : '';
@@ -136,7 +132,7 @@ function renderTrip() {
     <div class="card"><h2>الربع (${S.members.length})</h2>
       ${me || !S.members.length
         ? `<div class="chips">${S.members.map(m => `<span class="chip m">${esc(m.name)}${m.id === me ? ' (أنت)' : ''}</span>`).join('') || '<span class="muted">ما أحد انضم بعد</span>'}</div>`
-        : `${prof.name ? `<button class="btn" id="joinprof" style="margin-bottom:10px">انضم باسم «${esc(prof.name)}»</button><div class="muted" style="margin-bottom:6px">أو اختر اسمك من القائمة:</div>` : '<div class="muted" style="margin-bottom:6px">من أنت؟ اضغط على اسمك:</div>'}
+        : `<div class="muted" style="margin-bottom:6px">من أنت؟ اضغط على اسمك:</div>
            <div class="chips">${S.members.map(m => `<button class="chip" data-claim="${m.id}">${esc(m.name)}</button>`).join('')}</div>
            <div class="muted" style="margin:4px 0 8px">أو انضم كشخص جديد:</div>`}
       ${me ? `${phoneOf(me) ? `<div class="muted" style="margin-bottom:6px">رقم ومض حقك:</div>
@@ -175,26 +171,13 @@ function bind(T, transfers) {
     if (S.members.some(m => nkey(m.name) === nkey(name))) return alert(DUP_MSG([name]));
     const { data, error } = await db.rpc('join_trip', { p_trip: tripId, p_name: name, p_phone: '' });
     if (error) return alert(error.message);
-    saveProfile({ name }); localStorage.setItem('safi_me_' + tripId, data.id); lastKey = null; refresh();
-  };
-  if ($('joinprof')) $('joinprof').onclick = async () => {
-    const pr = profile(), found = S.members.find(m => nkey(m.name) === nkey(pr.name));
-    let id;
-    if (found) { id = found.id; if (!found.phone && pr.phone) await db.rpc('set_phone', { p_trip: tripId, p_member: id, p_phone: pr.phone }); }
-    else {
-      const { data, error } = await db.rpc('join_trip', { p_trip: tripId, p_name: pr.name, p_phone: pr.phone || '' });
-      if (error) return alert(error.message);
-      id = data.id;
-    }
-    localStorage.setItem('safi_me_' + tripId, id); lastKey = null; refresh();
+    localStorage.setItem('safi_me_' + tripId, data.id); lastKey = null; refresh();
   };
   document.querySelectorAll('[data-cp]').forEach(b => b.onclick = () => {
     const old = b.textContent;
     navigator.clipboard.writeText(b.dataset.cp).then(() => { b.textContent = 'تم النسخ ✓'; setTimeout(() => { b.textContent = old; }, 1500); }, () => alert(b.dataset.cp));
   });
   document.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => {
-    const m = S.members.find(x => x.id === b.dataset.claim);
-    if (m) saveProfile({ name: m.name, phone: m.phone || profile().phone || '' });
     localStorage.setItem('safi_me_' + tripId, b.dataset.claim); lastKey = null; render();
   });
   if ($('notme')) $('notme').onclick = () => { localStorage.removeItem('safi_me_' + tripId); lastKey = null; render(); };
@@ -237,7 +220,6 @@ function bind(T, transfers) {
     const btn = $('sp'); btn.disabled = true; btn.textContent = '...';
     const { error } = await db.rpc('set_phone', { p_trip: tripId, p_member: localStorage.getItem('safi_me_' + tripId), p_phone: ph || '' });
     if (error) { btn.disabled = false; btn.textContent = 'حفظ'; return alert(error.message); }
-    saveProfile({ phone: ph || '' });
     await refresh();
     const done = document.getElementById('sp');
     if (done) { done.textContent = 'تم الحفظ ✓'; setTimeout(() => { const x = document.getElementById('sp'); if (x) x.textContent = 'حفظ'; }, 2000); }
