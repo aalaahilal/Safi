@@ -1,5 +1,18 @@
 SAFI.init();
 const W = SAFI.trText;
+function qrSvg(text) {
+  const q = qrcode(0, 'M'); q.addData(text); q.make();
+  const n = q.getModuleCount(), m = 2; let p = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (q.isDark(r, c)) p += `M${c + m} ${r + m}h1v1h-1z`;
+  return `<svg viewBox="0 0 ${n + 2 * m} ${n + 2 * m}" shape-rendering="crispEdges" xmlns="http://www.w3.org/2000/svg"><rect width="100%" height="100%" fill="#fff"/><path d="${p}" fill="#0a1128"/></svg>`;
+}
+{ const sq = document.getElementById('siteqr'); if (sq) { sq.innerHTML = qrSvg(location.origin + '/'); sq.onclick = () => qrBig(location.origin + '/', 'امسح الباركود لفتح صافي'); } }
+function qrBig(text, title) {
+  const o = document.createElement('div'); o.className = 'qrov';
+  o.innerHTML = `<div class="qrcard"><b>${title}</b><div class="qrbig">${qrSvg(text)}</div></div>`;
+  o.onclick = () => o.remove(); document.body.appendChild(o);
+}
+
 const db = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
 const $app = document.getElementById('app');
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -196,7 +209,7 @@ function renderTrip() {
       ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}
       <div class="row" style="margin-top:10px">
         <button class="btn alt" id="share">شارك الرابط بالواتساب</button>
-        <button class="btn ghost" id="copy">نسخ الرابط</button></div></div>
+        <button class="qrbox" id="qrbtn" aria-label="QR">${qrSvg(tripLink())}</button></div></div>
     ${tabsBar()}
     ${tab ? `<div class="pw">${panes[tab]}</div>` : ''}`;
   bind(T, c.transfers);
@@ -222,7 +235,7 @@ function bind(T, transfers) {
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = tab === b.dataset.tab ? '' : b.dataset.tab; render(); });
   const link = tripLink(), $ = id => document.getElementById(id);
   if ($('share')) $('share').onclick = () => open('https://wa.me/?text=' + encodeURIComponent(W(`${S.trip.name}\nأضف مصاريفك هنا:`) + '\n' + link + (S.trip.meet_url ? '\n' + W('مكان التجمع:') + (S.trip.meet_note ? ' ' + S.trip.meet_note : '') + '\n' + S.trip.meet_url : '')));
-  if ($('copy')) $('copy').onclick = () => navigator.clipboard.writeText(link).then(() => alert('تم نسخ الرابط'));
+  if ($('qrbtn')) $('qrbtn').onclick = () => qrBig(link, 'امسح الباركود للدخول للطلعة');
   if ($('join')) $('join').onclick = async () => {
     const name = $('mn').value.trim(); if (!name) return;
     const ph = normPhone($('mp').value);

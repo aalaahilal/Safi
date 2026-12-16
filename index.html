@@ -103,6 +103,14 @@ input,select{width:100%;font:inherit;color:var(--ink);padding:11px 12px;border:1
 .thead{min-height:120px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;gap:6px;margin-bottom:22px;border-radius:24px;padding:22px;border:1.5px solid color-mix(in srgb,var(--t) 35%,var(--line));background:linear-gradient(160deg,color-mix(in srgb,var(--t) 18%,var(--surface)),color-mix(in srgb,var(--t) 5%,var(--surface)));box-shadow:0 8px 22px color-mix(in srgb,var(--t) 16%,transparent)}
 .thead h2{font-size:24px;margin:0}
 .thead p{margin:0}
+.qrbox{width:88px;height:88px;flex:none!important;padding:5px;border-radius:14px;background:#fff;border:1px solid var(--line);cursor:pointer;display:block}
+.qrbox svg{width:100%;height:100%;display:block;border-radius:8px}
+.thead .row{align-items:center;justify-content:center;gap:14px}.thead .row>.btn{flex:1}
+.sharesite{display:flex;align-items:center;justify-content:center;gap:16px;margin-top:26px;color:#fff;font-weight:800;font-size:18px}
+.sharesite .qrbox{width:92px;height:92px;border:0;box-shadow:0 8px 22px rgba(0,0,0,.3)}
+.qrov{position:fixed;inset:0;z-index:100;background:rgba(5,8,20,.7);display:grid;place-items:center;padding:20px}
+.qrcard{background:var(--bg);color:var(--ink);border-radius:26px;padding:22px;text-align:center;display:flex;flex-direction:column;gap:16px;align-items:center;font-size:17px}
+.qrbig{width:min(78vw,320px);border-radius:16px;overflow:hidden;box-shadow:0 0 0 1px var(--line)}.qrbig svg{display:block;width:100%}
 </style>
 </head>
 <body>
@@ -119,12 +127,14 @@ input,select{width:100%;font:inherit;color:var(--ink);padding:11px 12px;border:1
 <div class="feature"><span class="f-icon" style="--c:#ff9a6b"><svg viewBox="0 0 24 24"><rect x="7" y="2.8" width="10" height="18.4" rx="2.8"/><path d="M10.5 18h3"/><path d="M4 4l16 16"/></svg></span><h3>لا تحمّل تطبيق</h3></div>
 <div class="feature"><span class="f-icon" style="--c:#a3a6ff"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.2" r="3.4"/><path d="M5.5 20c.5-3.4 3.2-5.3 6.5-5.3s6 1.9 6.5 5.3"/><path d="M4 4l16 16"/></svg></span><h3>ما تحتاج تسجيل دخول</h3></div>
 <div class="feature"><span class="f-icon" style="--c:#6fe0b0"><svg viewBox="0 0 24 24"><path d="M20.5 3.5L3.5 10.2l6.3 3 3 6.3z"/><path d="M20.5 3.5L9.8 13.2"/></svg></span><h3>بضغطة زر، توصل للكل</h3></div>
-</div></section></section>
+</div>
+<div class="sharesite"><b>شارك موقعنا</b><button class="qrbox" id="siteqr" aria-label="QR"></button></div></section></section>
 
 <main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js?v=3"></script>
 <script src="i18n.js?v=11x"></script>
-<script src="app.js?v=40"></script>
+<script src="qr.js?v=1"></script>
+<script src="app.js?v=41"></script>
 </body>
 </html>
