@@ -8,6 +8,7 @@ const SAFI = (() => {
   const EN = {
     'صافي · قسّم مصاريف الطلعة': 'Safi · Split your outing expenses',
     'قسّم مصاريف الطلعة مع الربع برابط واحد': 'Split your outing expenses with your group, one link',
+    'صافي': 'Safi',
     'اختر نوع الطلعة': 'Choose the outing type',
     'كشتة': 'Kashta', 'شاليه': 'Chalet', 'جاخور': 'Jakhoor', 'سفر': 'Travel', 'عيد ميلاد': 'Birthday',
     'مناسبة خاصة': 'Your event', 'تنظيم مناسبتك الخاصة': 'Organize your own event',
