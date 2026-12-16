@@ -126,8 +126,12 @@ function bind(T, transfers) {
   if ($('sp')) $('sp').onclick = async () => {
     const ph = normPhone($('mp').value);
     if (ph && ph.length !== 8) return alert('رقم الهاتف لازم يكون 8 أرقام');
+    const btn = $('sp'); btn.disabled = true; btn.textContent = '...';
     const { error } = await db.rpc('set_phone', { p_trip: tripId, p_member: localStorage.getItem('safi_me_' + tripId), p_phone: ph || '' });
-    if (error) return alert(error.message); refresh();
+    if (error) { btn.disabled = false; btn.textContent = 'حفظ'; return alert(error.message); }
+    await refresh();
+    const done = document.getElementById('sp');
+    if (done) { done.textContent = 'تم الحفظ ✓'; setTimeout(() => { const x = document.getElementById('sp'); if (x) x.textContent = 'حفظ'; }, 2000); }
   };
   document.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { $('et').value = b.dataset.i; $('ea').focus(); });
   if ($('add')) $('add').onclick = async () => {
