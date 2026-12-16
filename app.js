@@ -170,7 +170,7 @@ function renderPick() {
   $app.classList.add('pick');
   const T = TYPES[S.trip.type] || TYPES.kashta;
   $app.innerHTML = `
-    <div class="card"><h2>${T.icon} ${T.label}</h2>
+    <div class="card thead" style="--t:${T.color}"><h2>${T.icon} ${T.label}</h2>
       ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}</div>
     <div class="pickgrid">
       <button class="tile" id="pickorg">${svgI('org')}<span>المنظم</span><small>أنا أنظّم الطلعة وأسجّل المصاريف</small></button>
@@ -192,7 +192,7 @@ function renderTrip() {
       : `<input id="mn" placeholder="اسمك"><input id="mp" inputmode="numeric" maxlength="14" placeholder="رقم ومض لاستلام التحويلات (اختياري)"><button class="btn" id="join">انضم</button>`}</div>`;
   const panes = { meet: meetCard(), people, exp: ex.form + ex.list, settle: ex.settle };
   $app.innerHTML = `
-    <div class="card"><h2>${T.icon} ${T.label}</h2>
+    <div class="card thead" style="--t:${T.color}"><h2>${T.icon} ${T.label}</h2>
       ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}
       <div class="row" style="margin-top:10px">
         <button class="btn alt" id="share">شارك الرابط بالواتساب</button>
@@ -211,7 +211,7 @@ function renderOrg() {
       <button class="btn" id="oadd">أضف</button></div>`;
   const panes = { meet: meetCard(), people, exp: ex.form + ex.list, settle: ex.settle };
   $app.innerHTML = `
-    <div class="card"><h2>${T.icon} ${T.label} · المنظم</h2>
+    <div class="card thead" style="--t:${T.color}"><h2>${T.icon} ${T.label} · المنظم</h2>
       ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}</div>
     ${tabsBar()}
     ${tab ? `<div class="pw">${panes[tab]}</div>` : ''}`;
