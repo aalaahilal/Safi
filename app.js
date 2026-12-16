@@ -112,7 +112,7 @@ function ctx(me) {
 // بطاقات المصاريف والتسوية مشتركة بين صفحة الربع وصفحة المنظم
 const expenseCards = (c, extra = '') => `
     ${c.noForm ? '' : `<div class="card"><h2>${c.ed ? '✎ عدّل المصروف' : 'أضف مصروف'}</h2>
-      ${S.members.length < 2 ? `<p class="muted">${orgMode ? 'أضف شخصين على الأقل من الأعلى.' : 'بانتظار انضمام شخص آخر لتبدؤوا بإضافة المصاريف.'}</p>` : `
+      ${S.members.length < 2 ? `<p class="muted">${orgMode ? 'أضف شخصين على الأقل من قسم الأشخاص.' : 'يلزم شخصان على الأقل في قسم الأشخاص لتبدؤوا بإضافة المصاريف.'}</p>` : `
       <div class="muted" style="margin-bottom:6px">اختر البند:</div>
       <div class="chips">${[...c.T.items, ...c.custom].map(i => `<button class="chip ${i === c.vTitle ? 'on' : ''}" data-i="${esc(i)}">${esc(i)}</button>`).join('')}<button class="chip ${c.showTitle ? 'on' : ''}" id="other">➕ أخرى</button></div>
       <input id="et" class="${c.showTitle ? '' : 'hide'}" placeholder="اكتب اسم البند" value="${esc(c.vTitle)}">
