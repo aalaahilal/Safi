@@ -7,12 +7,12 @@ const kd = f => (f / 1000).toFixed(3).replace(/\.?0+$/, '') + ' د.ك';
 
 // أنواع الطلعات: أضف نوعاً جديداً هنا (وأضفه أيضاً في check داخل schema.sql)
 const TYPES = {
-  kashta:   { label: 'كشتة',     icon: '🔥', items: ['حطب', 'فحم', 'لحم', 'ماي', 'قهوة وشاي', 'بنزين', 'إيجار خيمة'] },
-  chalet:   { label: 'شاليه',    icon: '🏖️', items: ['إيجار الشاليه', 'أكل', 'مشاوي', 'مشروبات', 'فحم', 'تأمين'] },
-  jakhoor:  { label: 'جاخور',    icon: '🐎', items: ['دخول الجاخور', 'أكل', 'مشاوي', 'ماي', 'بنزين'] },
-  travel:   { label: 'سفر',      icon: '✈️', items: ['تذاكر', 'فندق', 'أكل', 'مواصلات', 'تأشيرة', 'تسوق'] },
-  birthday: { label: 'عيد ميلاد', icon: '🎂', items: ['كيكة', 'هدية', 'ديكور', 'أكل', 'مشروبات'] },
-  custom:   { label: 'مناسبة خاصة', home: 'تنظيم مناسبتك الخاصة', icon: '🎉', ask: true, items: ['أكل', 'مشروبات', 'إيجار', 'مواصلات', 'هدايا', 'تجهيزات'] },
+  kashta:   { color: '#e8602c', label: 'كشتة',     icon: '🔥', items: ['حطب', 'فحم', 'لحم', 'ماي', 'قهوة وشاي', 'بنزين', 'إيجار خيمة'] },
+  chalet:   { color: '#1e90d6', label: 'شاليه',    icon: '🏖️', items: ['إيجار الشاليه', 'أكل', 'مشاوي', 'مشروبات', 'فحم', 'تأمين'] },
+  jakhoor:  { color: '#d98a1f', label: 'جاخور',    icon: '🐎', items: ['دخول الجاخور', 'أكل', 'مشاوي', 'ماي', 'بنزين'] },
+  travel:   { color: '#5b5fe0', label: 'سفر',      icon: '✈️', items: ['تذاكر', 'فندق', 'أكل', 'مواصلات', 'تأشيرة', 'تسوق'] },
+  birthday: { color: '#e0488f', label: 'عيد ميلاد', icon: '🎂', items: ['كيكة', 'هدية', 'ديكور', 'أكل', 'مشروبات'] },
+  custom:   { color: '#22a06b', label: 'مناسبة خاصة', home: 'تنظيم مناسبتك الخاصة', icon: '🎉', ask: true, items: ['أكل', 'مشروبات', 'إيجار', 'مواصلات', 'هدايا', 'تجهيزات'] },
 };
 const qs = new URLSearchParams(location.search);
 const tripId = qs.get('t');
@@ -35,7 +35,7 @@ function home() {
   $app.innerHTML = `
     <h2 class="section-title" id="types">اختر نوع الطلعة</h2>
       <div class="types">${Object.entries(TYPES).map(([k, t]) =>
-        `<button class="type" data-k="${k}"><span class="i">${t.icon}</span>${t.home || t.label}</button>`).join('')}</div>
+        `<button class="type" data-k="${k}" style="--t:${t.color}"><span class="i">${t.icon}</span><b>${t.home || t.label}</b></button>`).join('')}</div>
       <div id="ask" class="hide" style="margin-top:12px">
         <input id="tn" maxlength="80" placeholder="مثال: حفل تخرج سارة">
         <button class="btn" id="go">ابدأ</button></div>`;
