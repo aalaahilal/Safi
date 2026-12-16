@@ -79,6 +79,10 @@ declare r public.members;
 begin
   if not exists (select 1 from public.trips where id = p_trip) then raise exception 'الطلعة غير موجودة'; end if;
   if (select count(*) from public.members where trip_id = p_trip) >= 60 then raise exception 'اكتمل عدد الأعضاء'; end if;
+  if exists (select 1 from public.members where trip_id = p_trip
+      and lower(regexp_replace(trim(name), '\s+', ' ', 'g')) = lower(regexp_replace(trim(p_name), '\s+', ' ', 'g'))) then
+    raise exception 'الاسم مكرر، أضف ما يميّزه (مثل: محمد ع)';
+  end if;
   insert into public.members(trip_id, name, phone)
   values (p_trip, left(trim(p_name), 40), nullif(p_phone, '')) returning * into r;
   return r;

@@ -64,6 +64,8 @@ function settle() {
 }
 const phoneOf = id => (S.members.find(m => m.id === id) || {}).phone || '';
 const normPhone = p => { p = String(p || '').replace(/\D/g, ''); return p.length === 11 && p.startsWith('965') ? p.slice(3) : p; };
+const nkey = t => String(t || '').replace(/\s+/g, ' ').trim().toLowerCase();
+const DUP_MSG = names => `الاسم مكرر: ${names.join('، ')}\nأضف ما يميّز كل واحد، مثل: محمد ع / محمد س`;
 const nm = id => (S.members.find(m => m.id === id) || { name: '؟' }).name;
 
 function render() {
@@ -87,12 +89,19 @@ function render() {
         <button class="btn alt" id="share">شارك الرابط بالواتساب</button>
         <button class="btn ghost" id="copy">نسخ الرابط</button></div></div>
     <div class="card"><h2>الربع (${S.members.length})</h2>
-      <div class="chips">${S.members.map(m => `<span class="chip m">${esc(m.name)}${m.id === me ? ' (أنت)' : ''}</span>`).join('') || '<span class="muted">ما أحد انضم بعد</span>'}</div>
+      ${me || !S.members.length
+        ? `<div class="chips">${S.members.map(m => `<span class="chip m">${esc(m.name)}${m.id === me ? ' (أنت)' : ''}</span>`).join('') || '<span class="muted">ما أحد انضم بعد</span>'}</div>`
+        : `<div class="muted" style="margin-bottom:6px">من أنت؟ اضغط على اسمك:</div>
+           <div class="chips">${S.members.map(m => `<button class="chip" data-claim="${m.id}">${esc(m.name)}</button>`).join('')}</div>
+           <div class="muted" style="margin:4px 0 8px">أو انضم كشخص جديد:</div>`}
       ${me ? `<div class="muted" style="margin-bottom:6px">رقم ومض حقك (يظهر لمن يحوّل لك):</div>
-        <div class="row"><input id="mp" inputmode="numeric" maxlength="14" placeholder="مثال: 99998888" value="${esc(phoneOf(me))}" style="margin:0"><button class="btn ghost" id="sp" style="flex:0 0 90px">حفظ</button></div>`
-      : `<input id="mn" placeholder="اسمك"><input id="mp" inputmode="numeric" maxlength="14" placeholder="رقم ومض لاستلام التحويلات (اختياري)"><button class="btn" id="join">انضم</button>`}</div>
+        <div class="row"><input id="mp" inputmode="numeric" maxlength="14" placeholder="مثال: 99998888" value="${esc(phoneOf(me))}" style="margin:0"><button class="btn ghost" id="sp" style="flex:0 0 90px">حفظ</button></div>
+        <button class="btn ghost" id="notme" style="margin-top:8px">لست ${esc(nm(me))}؟ غيّر</button>`
+      : `<input id="mn" placeholder="اسمك"><input id="mp" inputmode="numeric" maxlength="14" placeholder="رقم ومض لاستلام التحويلات (اختياري)"><button class="btn" id="join">انضم</button>`}
+      <div class="muted" style="margin:16px 0 6px">أضف الربع دفعة واحدة (أسماء مفصولة بفاصلة):</div>
+      <div class="row"><input id="bn" placeholder="سارة، خالد، نورة" style="margin:0"><button class="btn ghost" id="bulk" style="flex:0 0 90px">أضف</button></div></div>
     <div class="card"><h2>${ed ? '✎ عدّل المصروف' : 'أضف مصروف'}</h2>
-      ${S.members.length < 2 ? '<p class="muted">ينضم شخصان على الأقل لإضافة المصاريف.</p>' : `
+      ${S.members.length < 2 ? '<p class="muted">أضف شخصين على الأقل لإضافة المصاريف.</p>' : `
       <div class="chips">${[...T.items, ...custom].map(i => `<button class="chip" data-i="${esc(i)}">${esc(i)}</button>`).join('')}<button class="chip" id="other">➕ أخرى</button></div>
       <input id="et" placeholder="شنو المصروف؟ (اكتب أي بند تبيه)" value="${esc(vTitle)}">
       <input id="ea" type="number" inputmode="decimal" step="0.001" min="0" placeholder="المبلغ بالدينار" value="${vAmount}">
@@ -118,9 +127,27 @@ function bind(T, transfers) {
     const name = $('mn').value.trim(); if (!name) return;
     const ph = normPhone($('mp').value);
     if (ph && ph.length !== 8) return alert('رقم الهاتف لازم يكون 8 أرقام');
+    if (S.members.some(m => nkey(m.name) === nkey(name))) return alert(DUP_MSG([name]));
     const { data, error } = await db.rpc('join_trip', { p_trip: tripId, p_name: name, p_phone: ph || '' });
     if (error) return alert(error.message);
     localStorage.setItem('safi_me_' + tripId, data.id); refresh();
+  };
+  document.querySelectorAll('[data-claim]').forEach(b => b.onclick = () => {
+    localStorage.setItem('safi_me_' + tripId, b.dataset.claim); render();
+  });
+  if ($('notme')) $('notme').onclick = () => { localStorage.removeItem('safi_me_' + tripId); render(); };
+  if ($('bulk')) $('bulk').onclick = async () => {
+    const names = $('bn').value.split(/[,،\n]+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);
+    if (!names.length) return;
+    const seen = new Set(S.members.map(m => nkey(m.name))), dups = [];
+    names.forEach(n => { const k = nkey(n); seen.has(k) ? dups.push(n) : seen.add(k); });
+    if (dups.length) return alert(DUP_MSG(dups));
+    const btn = $('bulk'); btn.disabled = true; btn.textContent = '...';
+    for (const n of names) {
+      const { error } = await db.rpc('join_trip', { p_trip: tripId, p_name: n, p_phone: '' });
+      if (error) { alert(error.message); break; }
+    }
+    refresh();
   };
   if ($('other')) $('other').onclick = () => { $('et').value = ''; $('et').focus(); };
   if ($('sp')) $('sp').onclick = async () => {
