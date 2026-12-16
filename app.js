@@ -43,7 +43,7 @@ async function load() {
 function settle() {
   const bal = {}; S.members.forEach(m => bal[m.id] = 0);
   S.expenses.forEach(e => {
-    const ids = e.split_among.filter(i => i in bal);
+    const ids = S.members.map(m => m.id); // التقسيم دائماً على جميع أعضاء الطلعة
     if (!ids.length || !(e.paid_by in bal)) return;
     const base = Math.floor(e.amount_fils / ids.length);
     let rem = e.amount_fils - base * ids.length;
@@ -73,8 +73,6 @@ function render() {
   const ed = editingId ? S.expenses.find(e => e.id === editingId) : null;
   const key = editingId || '';
   const same = key === lastKey && document.getElementById('et');
-  const prevChecked = new Set([...document.querySelectorAll('#parts input:checked')].map(i => i.value));
-  const keep = same ? (prevChecked.size ? prevChecked : null) : ed ? new Set(ed.split_among) : null;
   const payer = same ? (document.getElementById('payer')?.value || me) : ed ? ed.paid_by : me;
   const vTitle = same ? document.getElementById('et').value : ed ? ed.title : '';
   const vAmount = same ? document.getElementById('ea').value : ed ? ed.amount_fils / 1000 : '';
@@ -99,12 +97,11 @@ function render() {
       <input id="et" placeholder="شنو المصروف؟ (اكتب أي بند تبيه)" value="${esc(vTitle)}">
       <input id="ea" type="number" inputmode="decimal" step="0.001" min="0" placeholder="المبلغ بالدينار" value="${vAmount}">
       <select id="payer">${S.members.map(m => `<option value="${m.id}" ${m.id === payer ? 'selected' : ''}>${esc(m.name)} دفع</option>`).join('')}</select>
-      <div class="muted" style="margin-bottom:4px">يتقاسمه:</div>
-      <div class="chk" id="parts">${S.members.map(m => `<label><input type="checkbox" value="${m.id}" ${!keep || keep.has(m.id) ? 'checked' : ''}>${esc(m.name)}</label>`).join('')}</div>
+      <p class="muted" style="margin-bottom:10px">يُقسَّم المبلغ بالتساوي على كل الربع</p>
       <button class="btn" id="add">${ed ? 'احفظ التعديل' : 'أضف المصروف'}</button>
       ${ed ? '<button class="btn ghost" id="cancel" style="margin-top:8px">إلغاء التعديل</button>' : ''}`}</div>
     <div class="card"><h2>المصاريف · المجموع ${kd(total)}</h2>
-      ${S.expenses.map(e => `<div class="item"><div>${esc(e.title)}<small>${esc(nm(e.paid_by))} دفع · على ${e.split_among.length}</small></div>
+      ${S.expenses.map(e => `<div class="item"><div>${esc(e.title)}<small>${esc(nm(e.paid_by))} دفع · على الجميع</small></div>
         <div>${kd(e.amount_fils)} <button class="x e" data-e="${e.id}" title="تعديل">✎</button> <button class="x" data-d="${e.id}" title="حذف">×</button></div></div>`).join('') || '<p class="muted">لا توجد مصاريف بعد</p>'}</div>
     <div class="card"><h2>التسوية</h2>
       ${transfers.map(t => `<div class="tr">${esc(nm(t.from))} يحوّل ${kd(t.amount)} إلى ${esc(nm(t.to))}${phoneOf(t.to) ? `<div class="muted">ومض: <b dir="ltr">${esc(phoneOf(t.to))}</b></div>` : ''}</div>`).join('') || '<p class="muted">الكل صافي 🎉</p>'}
@@ -135,8 +132,8 @@ function bind(T, transfers) {
   document.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { $('et').value = b.dataset.i; $('ea').focus(); });
   if ($('add')) $('add').onclick = async () => {
     const title = $('et').value.trim(), fils = Math.round(parseFloat($('ea').value) * 1000);
-    const split = [...document.querySelectorAll('#parts input:checked')].map(i => i.value);
-    if (!title || !(fils > 0) || !split.length) return alert('أكمل الاسم والمبلغ واختر من يشارك');
+    const split = S.members.map(m => m.id);
+    if (!title || !(fils > 0)) return alert('أكمل اسم المصروف والمبلغ');
     const row = { p_trip: tripId, p_title: title, p_amount: fils, p_paid_by: $('payer').value, p_split: split };
     const { error } = editingId
       ? await db.rpc('update_expense', { ...row, p_id: editingId })
@@ -154,7 +151,7 @@ function bind(T, transfers) {
   });
   if ($('wa')) $('wa').onclick = () => {
     const total = S.expenses.reduce((s, e) => s + e.amount_fils, 0);
-    const lines = [...S.expenses].reverse().map(e => `• ${e.title}: ${kd(e.amount_fils)} (${nm(e.paid_by)} دفع، على ${e.split_among.length})`);
+    const lines = [...S.expenses].reverse().map(e => `• ${e.title}: ${kd(e.amount_fils)} (${nm(e.paid_by)} دفع، على الجميع)`);
     const txt = `${T.icon} ${S.trip.name}\n\n📋 المصاريف:\n${lines.join('\n')}\n\n💰 المجموع: ${kd(total)}\n\n🔁 التسوية:\n` +
       (transfers.length ? transfers.map(t => `• ${nm(t.from)} يحوّل ${kd(t.amount)} إلى ${nm(t.to)}${phoneOf(t.to) ? ' (ومض: ' + phoneOf(t.to) + ')' : ''}`).join('\n') : 'الكل صافي 🎉');
     open('https://wa.me/?text=' + encodeURIComponent(txt), '_blank');
