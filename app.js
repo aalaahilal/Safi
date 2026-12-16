@@ -22,7 +22,8 @@ const pickMode = qs.get('m') === 'pick'; // شاشة اختيار الطريقة
 const tripLink = () => location.origin + location.pathname + '?t=' + tripId;
 const orgLink = () => tripLink() + '&m=org';
 let S = { trip: null, members: [], expenses: [] };
-let editingId = null, lastKey = null, otherOn = false;
+let editingId = null, lastKey = null, otherOn = false, meetEdit = false;
+const MEET_RE = /^https:\/\/(www\.google\.com\/maps|google\.com\/maps|maps\.google\.com|maps\.app\.goo\.gl|goo\.gl\/maps|maps\.apple\.com|maps\.apple|www\.waze\.com|waze\.com|ul\.waze\.com)([/?#]\S*)?$/;
 const fmtNum = f => String(+(f / 1000).toFixed(3));
 
 function home() {
@@ -131,6 +132,21 @@ const expenseCards = (c, extra = '') => `
 
 function render() { return pickMode ? renderPick() : orgMode ? renderOrg() : renderTrip(); }
 
+const meetCard = () => {
+  const t = S.trip, has = t.meet_url && MEET_RE.test(t.meet_url) && !meetEdit;
+  const waText = W('مكان التجمع:') + (t.meet_note ? ' ' + t.meet_note : '') + '\n' + (t.meet_url || '');
+  return `<div class="card"><h2>📍 مكان التجمع</h2>` + (has ? `
+      ${t.meet_note ? `<p style="font-weight:700;margin-bottom:10px">${esc(t.meet_note)}</p>` : ''}
+      <a class="btn" style="text-align:center;text-decoration:none;margin-bottom:8px" target="_blank" rel="noopener noreferrer" href="${esc(t.meet_url)}">افتح الخريطة</a>
+      <div class="row"><a class="btn alt" style="text-align:center;text-decoration:none" target="_blank" rel="noopener noreferrer" href="https://wa.me/?text=${encodeURIComponent(waText)}">أرسل الموقع بالواتساب</a>
+      <button class="btn ghost" id="medit">تعديل</button></div>` : `
+      <input id="mu" inputmode="url" dir="ltr" placeholder="ألصق رابط الموقع من خرائط Google" value="${esc(t.meet_url || '')}">
+      <input id="mnote" maxlength="100" placeholder="وصف المكان (اختياري)، مثال: عند البوابة الثانية" value="${esc(t.meet_note || '')}">
+      <button class="btn" id="msave">حفظ الموقع</button>
+      <button class="btn ghost" id="mhere" style="margin-top:8px">استخدم موقعي الحالي</button>
+      ${t.meet_url ? '<button class="btn ghost" id="mclear" style="margin-top:8px">حذف الموقع</button>' : ''}`) + `</div>`;
+};
+
 function renderPick() {
   const T = TYPES[S.trip.type] || TYPES.kashta;
   $app.innerHTML = `
@@ -157,6 +173,7 @@ function renderTrip() {
       <div class="row" style="margin-top:10px">
         <button class="btn alt" id="share">شارك الرابط بالواتساب</button>
         <button class="btn ghost" id="copy">نسخ الرابط</button></div></div>
+    ${meetCard()}
     <div class="card"><h2>الربع (${S.members.length})</h2>
       <div class="chips">${S.members.map(m => `<span class="chip m">${esc(m.name)}${m.id === me ? ' (أنت)' : ''}</span>`).join('') || '<span class="muted">ما أحد انضم بعد</span>'}</div>
       ${me ? ''
@@ -171,6 +188,7 @@ function renderOrg() {
     <div class="card"><h2>${T.icon} ${T.label} · المنظم</h2>
       ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}
       <p class="muted" style="margin-top:6px">أنت المحاسب: أضف الأشخاص ومصاريفهم، وتطلع لك التسوية كاملة.</p></div>
+    ${meetCard()}
     <div class="card"><h2>الأشخاص (${S.members.length})</h2>
       <div class="chips">${S.members.map(m => `<span class="chip m">${esc(m.name)}${m.phone ? ` · <span dir="ltr">${esc(m.phone)}</span>` : ''} <button class="x e" data-ph="${m.id}" title="رقم ومض">☎</button><button class="x" data-rm="${m.id}" title="حذف">×</button></span>`).join('') || '<span class="muted">لا أحد بعد، أضف الأسماء بالأسفل</span>'}</div>
       <input id="on" placeholder="الاسم (أو عدة أسماء مفصولة بفاصلة)">
@@ -182,7 +200,7 @@ function renderOrg() {
 
 function bind(T, transfers) {
   const link = tripLink(), $ = id => document.getElementById(id);
-  if ($('share')) $('share').onclick = () => open('https://wa.me/?text=' + encodeURIComponent(W(`${S.trip.name}\nأضف مصاريفك هنا:`) + '\n' + link));
+  if ($('share')) $('share').onclick = () => open('https://wa.me/?text=' + encodeURIComponent(W(`${S.trip.name}\nأضف مصاريفك هنا:`) + '\n' + link + (S.trip.meet_url ? '\n' + W('مكان التجمع:') + (S.trip.meet_note ? ' ' + S.trip.meet_note : '') + '\n' + S.trip.meet_url : '')));
   if ($('copy')) $('copy').onclick = () => navigator.clipboard.writeText(link).then(() => alert('تم نسخ الرابط'));
   if ($('join')) $('join').onclick = async () => {
     const name = $('mn').value.trim(); if (!name) return;
@@ -192,6 +210,23 @@ function bind(T, transfers) {
     const { data, error } = await db.rpc('join_trip', { p_trip: tripId, p_name: name, p_phone: ph || '' });
     if (error) return alert(error.message);
     localStorage.setItem('safi_me_' + tripId, data.id); lastKey = null; refresh();
+  };
+  const saveMeet = async (url, note) => {
+    if (url && !MEET_RE.test(url)) return alert('رابط الموقع غير صالح، الصق رابطاً من خرائط Google أو Apple أو Waze');
+    const { error } = await db.rpc('set_meet', { p_trip: tripId, p_url: url, p_note: note });
+    if (error) return alert(error.message);
+    meetEdit = false; refresh();
+  };
+  if ($('msave')) $('msave').onclick = () => { const u = $('mu').value.trim(); if (!u) return alert('ألصق رابط الموقع أو اضغط «استخدم موقعي الحالي»'); saveMeet(u, $('mnote').value.trim()); };
+  if ($('mclear')) $('mclear').onclick = () => saveMeet('', '');
+  if ($('medit')) $('medit').onclick = () => { meetEdit = true; render(); };
+  if ($('mhere')) $('mhere').onclick = () => {
+    if (!navigator.geolocation) return alert('المتصفح لا يدعم تحديد الموقع، الصق الرابط بدلاً من ذلك');
+    const b = $('mhere'); b.disabled = true; b.textContent = '...';
+    navigator.geolocation.getCurrentPosition(
+      p => saveMeet(`https://www.google.com/maps?q=${p.coords.latitude.toFixed(6)},${p.coords.longitude.toFixed(6)}`, $('mnote').value.trim()),
+      () => { b.disabled = false; b.textContent = 'استخدم موقعي الحالي'; alert('تعذر تحديد موقعك، اسمح للموقع بالوصول للموقع الجغرافي أو الصق الرابط'); },
+      { enableHighAccuracy: true, timeout: 15000 });
   };
   if ($('oadd')) $('oadd').onclick = async () => {
     const names = $('on').value.split(/[,،\n]+/).map(x => x.replace(/\s+/g, ' ').trim()).filter(Boolean);

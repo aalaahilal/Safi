@@ -167,3 +167,21 @@ to anon;
 alter table public.trips drop constraint if exists trips_type_check;
 alter table public.trips add constraint trips_type_check check (type in ('kashta','chalet','jakhoor','travel','birthday','custom'));
 
+
+-- مكان التجمع لكل طلعة (رابط خرائط فقط من مواقع معروفة)
+alter table public.trips add column if not exists meet_url text, add column if not exists meet_note text;
+
+create or replace function public.set_meet(p_trip uuid, p_url text, p_note text)
+returns void language plpgsql security definer set search_path = '' as $$
+declare u text := nullif(trim(coalesce(p_url, '')), ''); n text := nullif(trim(coalesce(p_note, '')), '');
+begin
+  if u is not null and (length(u) > 500 or u !~ '^https://(www\.google\.com/maps|google\.com/maps|maps\.google\.com|maps\.app\.goo\.gl|goo\.gl/maps|maps\.apple\.com|maps\.apple|www\.waze\.com|waze\.com|ul\.waze\.com)([/?#][^[:space:]]*)?$') then
+    raise exception 'رابط الموقع غير صالح، الصق رابطاً من خرائط Google أو Apple أو Waze';
+  end if;
+  if n is not null and length(n) > 100 then raise exception 'الوصف طويل'; end if;
+  update public.trips set meet_url = u, meet_note = n where id = p_trip;
+  if not found then raise exception 'الطلعة غير موجودة'; end if;
+end $$;
+
+revoke execute on function public.set_meet(uuid, text, text) from public, anon, authenticated;
+grant execute on function public.set_meet(uuid, text, text) to anon;
