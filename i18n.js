@@ -125,8 +125,8 @@ const SAFI = (() => {
     document.documentElement.dataset.theme = theme;
     document.title = lang === 'en' ? EN['صافي · قسّم مصاريف الطلعة'] : 'صافي · قسّم مصاريف الطلعة';
     const bl = document.getElementById('btnlang'), bt = document.getElementById('btntheme');
-    if (bl) { bl.textContent = lang === 'en' ? 'ع' : 'EN'; bl.title = lang === 'en' ? 'العربية' : 'English'; }
-    if (bt) { bt.textContent = theme === 'dark' ? '☀' : '☾'; bt.title = theme === 'dark' ? (lang === 'en' ? 'Light mode' : 'الوضع النهاري') : (lang === 'en' ? 'Dark mode' : 'الوضع الليلي'); }
+    if (bl) { bl.title = lang === 'en' ? 'العربية' : 'English'; }
+    if (bt) { bt.title = theme === 'dark' ? (lang === 'en' ? 'Light mode' : 'الوضع النهاري') : (lang === 'en' ? 'Dark mode' : 'الوضع الليلي'); }
     const m = document.querySelector('meta[name=theme-color]'); if (m) m.content = '#0a1128';
     walk(document.body);
   }
