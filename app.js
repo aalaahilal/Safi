@@ -128,12 +128,13 @@ function ctx(me) {
   return { T, ed, payer, vTitle, vAmount, bal, transfers, custom, total, showTitle, ask: !me, noForm: !orgMode && !me };
 }
 
+const ITEM_ICON = { 'حطب': '🪵', 'فحم': '🔥', 'لحم': '🥩', 'ماي': '💧', 'قهوة وشاي': '☕', 'بنزين': '⛽', 'إيجار خيمة': '⛺', 'إيجار الشاليه': '🏠', 'أكل': '🍔', 'مشاوي': '🍖', 'مشروبات': '🥤', 'تأمين': '🛡️', 'دخول الجاخور': '🎟️', 'تذاكر': '🎫', 'فندق': '🏨', 'مواصلات': '🚗', 'تأشيرة': '🛂', 'تسوق': '🛍️', 'كيكة': '🎂', 'هدية': '🎁', 'ديكور': '🎈', 'إيجار': '🏷️', 'هدايا': '🎁', 'تجهيزات': '🧰' };
 // بطاقات المصاريف والتسوية مشتركة بين صفحة الربع وصفحة المنظم
 const expenseCards = (c, extra = '') => `
     ${c.noForm ? '' : `<div class="card"><h2>${c.ed ? '✎ عدّل المصروف' : 'أضف مصروف'}</h2>
       ${S.members.length < 2 ? `<p class="muted">${orgMode ? 'أضف شخصين على الأقل من قسم الأشخاص.' : 'يلزم شخصان على الأقل في قسم الأشخاص لتبدؤوا بإضافة المصاريف.'}</p>` : `
       <div class="muted" style="margin-bottom:6px">اختر البند:</div>
-      <div class="chips">${[...c.T.items, ...c.custom].map(i => `<button class="chip ${i === c.vTitle ? 'on' : ''}" data-i="${esc(i)}">${esc(i)}</button>`).join('')}<button class="chip ${c.showTitle ? 'on' : ''}" id="other">➕ أخرى</button></div>
+      <div class="itgrid">${[...c.T.items, ...c.custom].map(i => `<button class="itm ${i === c.vTitle ? 'on' : ''}" data-i="${esc(i)}"><span>${esc(i)}</span><em>${ITEM_ICON[i] || '🧾'}</em></button>`).join('')}<button class="itm ${c.showTitle ? 'on' : ''}" id="other"><span>أخرى</span><em>📦</em></button></div>
       <input id="et" class="${c.showTitle ? '' : 'hide'}" placeholder="اكتب اسم البند" value="${esc(c.vTitle)}">
       <input id="ea" type="number" inputmode="decimal" step="0.001" min="0" placeholder="المبلغ بالدينار" value="${c.vAmount}">
       ${orgMode ? '' : `<input type="hidden" id="payer" value="${c.payer || ''}">`}
