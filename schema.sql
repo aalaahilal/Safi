@@ -185,3 +185,26 @@ end $$;
 
 revoke execute on function public.set_meet(uuid, text, text) from public, anon, authenticated;
 grant execute on function public.set_meet(uuid, text, text) to anon;
+
+
+-- ===== الاحتفاظ بالبيانات: حذف تلقائي بعد 30 يوماً من آخر نشاط + حذف يدوي من المنظم =====
+alter table public.trips add column if not exists last_activity timestamptz not null default now();
+create or replace function public._touch_trip() returns trigger language plpgsql security definer set search_path = '' as $$
+begin update public.trips set last_activity = now() where id = coalesce(new.trip_id, old.trip_id); return null; end $$;
+drop trigger if exists trg_touch_members on public.members;
+create trigger trg_touch_members after insert or update or delete on public.members for each row execute function public._touch_trip();
+drop trigger if exists trg_touch_expenses on public.expenses;
+create trigger trg_touch_expenses after insert or update or delete on public.expenses for each row execute function public._touch_trip();
+create or replace function public._touch_trip_self() returns trigger language plpgsql set search_path = '' as $$
+begin new.last_activity := now(); return new; end $$;
+drop trigger if exists trg_touch_trip_self on public.trips;
+create trigger trg_touch_trip_self before update of meet_url, meet_note, name on public.trips for each row execute function public._touch_trip_self();
+create or replace function public.delete_trip(p_trip uuid) returns void language plpgsql security definer set search_path = '' as $$
+begin delete from public.trips where id = p_trip; if not found then raise exception 'الطلعة غير موجودة'; end if; end $$;
+create or replace function public._purge_old_trips() returns integer language plpgsql security definer set search_path = '' as $$
+declare n integer; begin delete from public.trips where last_activity < now() - interval '30 days'; get diagnostics n = row_count; return n; end $$;
+revoke execute on function public._touch_trip(), public._touch_trip_self(), public._purge_old_trips(), public.delete_trip(uuid) from public, anon, authenticated;
+grant execute on function public.delete_trip(uuid) to anon;
+create extension if not exists pg_cron;
+select cron.unschedule(jobid) from cron.job where jobname = 'safi_purge_old_trips';
+select cron.schedule('safi_purge_old_trips', '0 0 * * *', $$select public._purge_old_trips()$$);

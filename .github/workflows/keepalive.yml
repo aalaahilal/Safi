@@ -1,0 +1,15 @@
+name: Keep Supabase awake
+# يمنع إيقاف مشروع Supabase المجاني بسبب الخمول: طلب خفيف مرتين في الأسبوع
+on:
+  schedule:
+    - cron: '17 6 * * 1,4'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          curl -fsS -X POST 'https://sufrnxugrvskneddyjsf.supabase.co/rest/v1/rpc/get_trip' \
+            -H 'apikey: sb_publishable_Lv8UAl7skJSjJvzijdfV5w_eF7nrdIm' -H 'Authorization: Bearer sb_publishable_Lv8UAl7skJSjJvzijdfV5w_eF7nrdIm' \
+            -H 'Content-Type: application/json' \
+            -d '{"p_trip":"00000000-0000-0000-0000-000000000000"}'

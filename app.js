@@ -210,7 +210,8 @@ function renderTrip() {
       ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}
       <div class="row" style="margin-top:10px">
         <button class="btn alt" id="share">شارك الرابط بالواتساب</button>
-        <button class="qrbox" id="qrbtn" aria-label="QR">${qrSvg(tripLink())}</button></div></div>
+        <button class="qrbox" id="qrbtn" aria-label="QR">${qrSvg(tripLink())}</button></div>
+      <p class="ret">🕒 تُحذف بيانات هذه الطلعة تلقائياً بعد 30 يوماً من آخر نشاط</p></div>
     ${tabsBar()}
     ${tab ? `<div class="pw">${panes[tab]}</div>` : ''}`;
   bind(T, c.transfers);
@@ -226,9 +227,11 @@ function renderOrg() {
   const panes = { meet: meetCard(), people, exp: ex.form + ex.list, settle: ex.settle };
   $app.innerHTML = `
     <div class="card thead" style="--t:${T.color}"><h2>${T.icon} ${T.label} · المنظم</h2>
-      ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}</div>
+      ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}
+      <p class="ret">🕒 تُحذف بيانات هذه الطلعة تلقائياً بعد 30 يوماً من آخر نشاط</p></div>
     ${tabsBar()}
-    ${tab ? `<div class="pw">${panes[tab]}</div>` : ''}`;
+    ${tab ? `<div class="pw">${panes[tab]}</div>` : ''}
+    <button class="deltrip" id="deltrip">🗑 احذف الطلعة الآن</button>`;
   bind(T, c.transfers);
 }
 
@@ -236,6 +239,13 @@ function bind(T, transfers) {
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = tab === b.dataset.tab ? '' : b.dataset.tab; render(); });
   const link = tripLink(), $ = id => document.getElementById(id);
   if ($('share')) $('share').onclick = () => open('https://wa.me/?text=' + encodeURIComponent(W(`${S.trip.name}\nأضف مصاريفك هنا:`) + '\n' + link + (S.trip.meet_url ? '\n' + W('مكان التجمع:') + (S.trip.meet_note ? ' ' + S.trip.meet_note : '') + '\n' + S.trip.meet_url : '')));
+  if ($('deltrip')) $('deltrip').onclick = async () => {
+    if (!confirm('حذف الطلعة نهائياً مع كل أشخاصها ومصاريفها؟ لا يمكن التراجع.')) return;
+    const { error } = await db.rpc('delete_trip', { p_trip: tripId });
+    if (error) { alert(error.message); return; }
+    try { localStorage.removeItem('safi_me_' + tripId); } catch (e) {}
+    location.href = './';
+  };
   if ($('qrbtn')) $('qrbtn').onclick = () => qrBig(link, 'امسح الباركود للدخول للطلعة');
   if ($('join')) $('join').onclick = async () => {
     const name = $('mn').value.trim(); if (!name) return;
