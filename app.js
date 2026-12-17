@@ -34,6 +34,8 @@ const orgMode = qs.get('m') === 'org';   // المنظم (المحاسب): يس�
 const pickMode = qs.get('m') === 'pick'; // شاشة اختيار الطريقة بعد إنشاء الطلعة
 const tripLink = () => location.origin + location.pathname + '?t=' + tripId;
 const orgLink = () => tripLink() + '&m=org';
+const isAdmin = () => { try { return !!localStorage.getItem('safi_admin_' + tripId); } catch (e) { return false; } };
+if (orgMode && tripId) { try { localStorage.setItem('safi_admin_' + tripId, '1'); } catch (e) {} }
 let S = { trip: null, members: [], expenses: [] };
 let splitSel = null, editingId = null, lastKey = null, otherOn = false, meetEdit = false, tab = (history.state && history.state.tab) || '';
 const MEET_RE = /^https:\/\/(www\.google\.com\/maps|google\.com\/maps|maps\.google\.com|maps\.app\.goo\.gl|goo\.gl\/maps|maps\.apple\.com|maps\.apple|www\.waze\.com|waze\.com|ul\.waze\.com)([/?#]\S*)?$/;
@@ -51,6 +53,7 @@ function home() {
   const create = async (type, name, onFail) => {
     const { data, error } = await db.rpc('create_trip', { p_type: type, p_name: name });
     if (error) { onFail(); return alert('تعذر إنشاء الطلعة: ' + error.message); }
+    try { localStorage.setItem('safi_admin_' + data.id, '1'); } catch (e) {}
     location.href = `?t=${data.id}&m=pick`;
   };
   $app.innerHTML = `
@@ -208,9 +211,10 @@ function renderPick() {
     <a class="backlink" href="./">→ رجوع</a>
     <div class="card thead" style="--t:${T.color}"><h2>${T.icon} ${T.label}</h2>
       ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}</div>
+    <h2 class="section-title" style="margin:14px 0 10px">كيف تبي تدير الطلعة؟</h2>
     <div class="pickgrid">
-      <button class="tile" id="pickorg">${svgI('org')}<span>المنظم</span><small>أنا أنظّم الطلعة وأسجّل المصاريف</small></button>
-      <button class="tile alt" id="pickgroup">${svgI('people')}<span>الربع</span><small>أنا من المجموعة وأبي أضيف بياناتي</small></button></div>`;
+      <button class="tile" id="pickorg">${svgI('org')}<span>أدير الحسبة بنفسي</span><small>أضيف الأشخاص والمصاريف وأرسل التسوية</small></button>
+      <button class="tile alt" id="pickgroup">${svgI('people')}<span>أنشر الرابط والكل يضيف</span><small>كل واحد يدخل من الرابط ويضيف مصاريفه</small></button></div>`;
   document.getElementById('pickorg').onclick = () => { location.href = orgLink(); };
   document.getElementById('pickgroup').onclick = () => { location.href = tripLink(); };
 }
@@ -234,7 +238,7 @@ function renderTrip() {
         <button class="btn alt" id="share">شارك الرابط بالواتساب</button>
         <button class="qrbox" id="qrbtn" aria-label="QR">${qrSvg(tripLink())}</button></div>
       <p class="ret">🕒 تُحذف بيانات هذه الطلعة تلقائياً بعد 30 يوماً من آخر نشاط</p>
-      <div class="hbar"><button id="swrole">⇄ تبديل الدور</button></div></div>
+      ${isAdmin() ? '<div class="hbar"><button id="goorg">⚙ إدارة الطلعة</button></div>' : ''}</div>
     ${tabsBar()}
     ${tab ? `<div class="pw">${panes[tab]}</div>` : ''}`;
   bind(T, c.transfers);
@@ -253,7 +257,8 @@ function renderOrg() {
     <div class="card thead" style="--t:${T.color}"><h2>${T.icon} ${T.label} · المنظم</h2>
       ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}
       <p class="ret">🕒 تُحذف بيانات هذه الطلعة تلقائياً بعد 30 يوماً من آخر نشاط</p>
-      <div class="hbar"><button id="swrole">⇄ تبديل الدور</button><button id="chtype">✎ تغيير النوع</button></div></div>
+      <div class="row" style="margin-top:10px"><button class="btn alt" id="share">شارك رابط الربع بالواتساب</button></div>
+      <div class="hbar"><button id="cpadm">🔗 انسخ رابط الإدارة</button><button id="chtype">✎ تغيير النوع</button></div></div>
     ${tabsBar()}
     ${tab ? `<div class="pw">${panes[tab]}</div>` : ''}
     <button class="deltrip" id="deltrip">🗑 احذف الطلعة الآن</button>`;
@@ -264,7 +269,11 @@ function bind(T, transfers) {
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => goTab(b.dataset.tab));
   const link = tripLink(), $ = id => document.getElementById(id);
   if ($('share')) $('share').onclick = () => open('https://wa.me/?text=' + encodeURIComponent(W(`${S.trip.name}\nأضف مصاريفك هنا:`) + '\n' + link + (S.trip.meet_url ? '\n' + W('مكان التجمع:') + (S.trip.meet_note ? ' ' + S.trip.meet_note : '') + '\n' + S.trip.meet_url : '')));
-  if ($('swrole')) $('swrole').onclick = () => { location.href = tripLink() + '&m=pick'; };
+  if ($('goorg')) $('goorg').onclick = () => { location.href = orgLink(); };
+  if ($('cpadm')) $('cpadm').onclick = async () => {
+    const b = $('cpadm'); try { await navigator.clipboard.writeText(orgLink()); b.textContent = 'تم النسخ ✓'; } catch (e) { prompt('انسخ رابط الإدارة:', orgLink()); }
+    setTimeout(() => { const x = $('cpadm'); if (x) x.textContent = '🔗 انسخ رابط الإدارة'; }, 2000);
+  };
   if ($('chtype')) $('chtype').onclick = typeSheet;
   if ($('deltrip')) $('deltrip').onclick = async () => {
     if (!confirm('حذف الطلعة نهائياً مع كل أشخاصها ومصاريفها؟ لا يمكن التراجع.')) return;
@@ -416,11 +425,6 @@ else { refresh(); document.addEventListener('visibilitychange', () => !document.
       const typesA = mn.querySelector('[data-go=types]');
       typesA.querySelector('span').textContent = 'طلعة جديدة';
       typesA.onclick = e => { if (!confirm('الطلعة الحالية تبقى محفوظة برابطها. ابدأ طلعة جديدة؟')) e.preventDefault(); };
-      if (!pickMode) {
-        const r = document.createElement('a'); r.href = tripLink() + '&m=pick';
-        r.innerHTML = ic('M7 7h12l-3-3M17 17H5l3 3') + '<span>تبديل الدور (منظم / ربع)</span>';
-        typesA.before(r);
-      }
       if (orgMode) {
         const t = document.createElement('a'); t.href = '#';
         t.innerHTML = ic('M4 6h16M4 12h16M4 18h10') + '<span>تغيير نوع الطلعة</span>';
