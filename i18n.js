@@ -15,7 +15,7 @@ const SAFI = (() => {
     'رابط واحد بدون تسجيل': 'One link, no sign-up', 'تسوية بأقل عدد تحويلات': 'Settle with the fewest transfers', 'إرسال بالواتساب مع رقم ومض': 'Send on WhatsApp with the Wamd number', 'رابط واتس سريع': 'Quick WhatsApp link',
     'بدون تسجيل': 'No sign-up', 'تسوية بأقل تحويلات': 'Fewest transfers', 'واتساب وومض': 'WhatsApp & Wamd',
     'اختر نوع الطلعة': 'Choose the outing type',
-    'كشتة': 'Kashta', 'شاليه': 'Chalet', 'جاخور': 'Jakhoor', 'سفر': 'Travel', 'عيد ميلاد': 'Birthday',
+    'كشتة': 'Kashta', 'شاليه': 'Chalet', 'جاخور': 'Jakhoor', 'سفر': 'Travel', 'رحلة بحرية': 'Sea trip', 'إيجار القارب': 'Boat rental', 'معدات صيد': 'Fishing gear',
     'مناسبة خاصة': 'Your event', 'تنظيم مناسبتك الخاصة': 'Organize your own event',
     'اسم المناسبة': 'Event name', 'مثال: حفل تخرج سارة': 'e.g. Sara’s graduation party', 'ابدأ': 'Start',
     'كيف تبي تسجّل هذي الطلعة؟': 'How do you want to record this outing?',
