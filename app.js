@@ -136,9 +136,10 @@ function ctx(me) {
   const { bal, transfers } = settle();
   const custom = [...new Set(S.expenses.flatMap(e => e.title.split('،').map(x => x.trim()).filter(Boolean)))].filter(t => !T.items.includes(t));
   const total = S.expenses.reduce((s, e) => s + e.amount_fils, 0);
+  const taken = new Set(orgMode ? [] : S.expenses.filter(e => e.id !== editingId && e.paid_by !== me).flatMap(e => e.title.split('،').map(x => x.trim())));
   const parts = vTitle.split('، ').map(x => x.trim()).filter(Boolean);
   const showTitle = otherOn || parts.some(p => ![...T.items, ...custom].includes(p));
-  return { T, ed, payer, vTitle, vAmount, bal, transfers, custom, total, showTitle, parts, ask: !me, noForm: !orgMode && !me };
+  return { T, ed, payer, vTitle, vAmount, bal, transfers, custom, total, showTitle, parts, taken, ask: !me, noForm: !orgMode && !me };
 }
 
 const ITEM_ICON = { 'حطب': '🪵', 'فحم': '🔥', 'لحم': '🥩', 'ماي': '💧', 'قهوة وشاي': '☕', 'بنزين': '⛽', 'إيجار خيمة': '⛺', 'إيجار الشاليه': '🏠', 'أكل': '🍔', 'مشاوي': '🍖', 'مشروبات': '🥤', 'تأمين': '🛡️', 'دخول الجاخور': '🎟️', 'تذاكر': '🎫', 'فندق': '🏨', 'مواصلات': '🚗', 'تأشيرة': '🛂', 'تسوق': '🛍️', 'إيجار القارب': '🛥️', 'معدات صيد': '🎣', 'هدية': '🎁', 'إيجار': '🏷️', 'هدايا': '🎁', 'تجهيزات': '🧰' };
@@ -147,7 +148,7 @@ const expenseCards = (c, extra = '') => `
     ${c.noForm ? '' : `<div class="card"><h2>${c.ed ? '✎ عدّل المصروف' : 'أضف مصروف'}</h2>
       ${S.members.length < (orgMode ? 2 : 1) ? `<p class="muted">${orgMode ? 'أضف شخصين على الأقل من قسم الأشخاص.' : 'يلزم شخصان على الأقل في قسم الأشخاص لتبدؤوا بإضافة المصاريف.'}</p>` : `
       <div class="muted" style="margin-bottom:6px">اختر البند:</div>
-      <div class="itgrid">${[...c.T.items, ...c.custom].map(i => `<button class="itm ${c.parts.includes(i) ? 'on' : ''}" data-i="${esc(i)}"><span>${esc(i)}</span><em>${ITEM_ICON[i] || '🧾'}</em></button>`).join('')}<button class="itm ${c.showTitle ? 'on' : ''}" id="other"><span>أخرى</span><em>📦</em></button></div>
+      <div class="itgrid">${[...c.T.items, ...c.custom].map(i => `<button class="itm ${c.parts.includes(i) ? 'on' : ''} ${c.taken.has(i) ? 'taken' : ''}" data-i="${esc(i)}" ${c.taken.has(i) ? 'disabled' : ''}><span>${esc(i)}</span><em>${ITEM_ICON[i] || '🧾'}</em></button>`).join('')}<button class="itm ${c.showTitle ? 'on' : ''}" id="other"><span>أخرى</span><em>📦</em></button></div>
       <input id="et" class="${c.showTitle ? '' : 'hide'}" placeholder="اكتب اسم البند" value="${esc(c.vTitle)}">
       <input id="ea" type="number" inputmode="decimal" step="0.001" min="0" placeholder="المبلغ بالدينار" value="${c.vAmount}">
       ${orgMode ? '' : `<input type="hidden" id="payer" value="${c.payer || ''}">`}
@@ -354,6 +355,7 @@ function bind(T, transfers) {
     const title = $('et').value.trim(), fils = Math.round(parseFloat($('ea').value) * 1000);
     const split = splitSel === null ? S.members.map(m => m.id) : splitSel;
     if (!split.length) return alert('اختر من يشارك في المصروف');
+    if (!orgMode && title.split('،').some(p => S.expenses.some(e => e.id !== editingId && e.paid_by !== localStorage.getItem('safi_me_' + tripId) && e.title.split('،').map(x => x.trim()).includes(p.trim())))) return alert('أحد البنود أضافه شخص آخر');
     if (!title) return alert('اختر البند أو اكتب اسمه'); if (!(fils > 0)) return alert('اكتب المبلغ'); if (!$('payer').value) return alert('اختر من دفع');
     const row = { p_trip: tripId, p_title: title, p_amount: fils, p_paid_by: $('payer').value, p_split: split };
     const { error } = editingId
