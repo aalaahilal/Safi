@@ -35,9 +35,17 @@ const pickMode = qs.get('m') === 'pick'; // شاشة اختيار الطريقة
 const tripLink = () => location.origin + location.pathname + '?t=' + tripId;
 const orgLink = () => tripLink() + '&m=org';
 let S = { trip: null, members: [], expenses: [] };
-let splitSel = null, editingId = null, lastKey = null, otherOn = false, meetEdit = false, tab = '';
+let splitSel = null, editingId = null, lastKey = null, otherOn = false, meetEdit = false, tab = (history.state && history.state.tab) || '';
 const MEET_RE = /^https:\/\/(www\.google\.com\/maps|google\.com\/maps|maps\.google\.com|maps\.app\.goo\.gl|goo\.gl\/maps|maps\.apple\.com|maps\.apple|www\.waze\.com|waze\.com|ul\.waze\.com)([/?#]\S*)?$/;
 const fmtNum = f => String(+(f / 1000).toFixed(3));
+
+// زر الرجوع في الهاتف: يغلق القسم المفتوح أولاً بدل مغادرة الطلعة
+function goTab(k) {
+  if (k === tab) { if (history.state && history.state.tab) history.back(); else { tab = ''; render(); } return; }
+  if (history.state && history.state.tab) history.replaceState({ tab: k }, ''); else history.pushState({ tab: k }, '');
+  tab = k; render();
+}
+window.addEventListener('popstate', e => { if (tripId && !pickMode && typeof render === 'function') { tab = (e.state && e.state.tab) || ''; render(); } });
 
 function home() {
   const create = async (type, name, onFail) => {
@@ -54,7 +62,11 @@ function home() {
         <button class="btn" id="go">ابدأ</button></div>`;
   $app.classList.add('home');
   const cta = document.querySelector('.hero-cta');
-  if (cta) cta.onclick = e => { e.preventDefault(); document.getElementById('hero').classList.add('gone'); $app.classList.add('shown'); window.scrollTo({ top: 0 }); };
+  const showTypes = () => { document.getElementById('hero').classList.add('gone'); $app.classList.add('shown'); window.scrollTo({ top: 0 }); };
+  const showHero = () => { document.getElementById('hero').classList.remove('gone'); $app.classList.remove('shown'); window.scrollTo({ top: 0 }); };
+  if (cta) cta.onclick = e => { e.preventDefault(); if (!(history.state && history.state.types)) history.pushState({ types: 1 }, ''); showTypes(); };
+  if (cta && history.state && history.state.types) showTypes();
+  window.addEventListener('popstate', e => { if (!cta) return; if (e.state && e.state.types) showTypes(); else showHero(); });
   if (new URLSearchParams(location.search).get('go') === 'types' && cta) cta.click();
   let busy = false;
   $app.querySelectorAll('.type').forEach(b => b.onclick = () => {
@@ -248,7 +260,7 @@ function renderOrg() {
 }
 
 function bind(T, transfers) {
-  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => { tab = tab === b.dataset.tab ? '' : b.dataset.tab; render(); });
+  document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => goTab(b.dataset.tab));
   const link = tripLink(), $ = id => document.getElementById(id);
   if ($('share')) $('share').onclick = () => open('https://wa.me/?text=' + encodeURIComponent(W(`${S.trip.name}\nأضف مصاريفك هنا:`) + '\n' + link + (S.trip.meet_url ? '\n' + W('مكان التجمع:') + (S.trip.meet_note ? ' ' + S.trip.meet_note : '') + '\n' + S.trip.meet_url : '')));
   if ($('swrole')) $('swrole').onclick = () => { location.href = tripLink() + '&m=pick'; };
@@ -268,7 +280,7 @@ function bind(T, transfers) {
     if (S.members.some(m => nkey(m.name) === nkey(name))) return alert(DUP_MSG([name]));
     const { data, error } = await db.rpc('join_trip', { p_trip: tripId, p_name: name, p_phone: ph || '' });
     if (error) return alert(error.message);
-    localStorage.setItem('safi_me_' + tripId, data.id); lastKey = null; tab = 'exp'; refresh();
+    localStorage.setItem('safi_me_' + tripId, data.id); lastKey = null; if (history.state && history.state.tab) history.replaceState({ tab: 'exp' }, ''); else history.pushState({ tab: 'exp' }, ''); tab = 'exp'; refresh();
   };
   const saveMeet = async (url, note) => {
     if (url && !MEET_RE.test(url)) return alert('رابط الموقع غير صالح، الصق رابطاً من خرائط Google أو Apple أو Waze');
