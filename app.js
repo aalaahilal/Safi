@@ -222,6 +222,7 @@ function renderOrg() {
   const ex = splitCards(expenseCards(c));
   const people = `<div class="card"><h2>الأشخاص (${S.members.length})</h2>
       <div class="chips">${S.members.map(m => `<span class="chip m">${esc(m.name)}${m.phone ? ` · <span dir="ltr">${esc(m.phone)}</span>` : ''} <button class="x e" data-ph="${m.id}" title="رقم ومض">☎</button><button class="x" data-rm="${m.id}" title="حذف">×</button></span>`).join('') || '<span class="muted">لا أحد بعد</span>'}</div>
+      ${S.members.length ? '<div class="muted" style="font-size:13px;margin:8px 0 4px;display:flex;flex-direction:column;gap:2px"><span><b>☎</b> لإضافة رقم ومض للشخص أو تعديله</span><span><b style="color:var(--neg)">×</b> لحذف الشخص</span></div>' : ''}
       <input id="on" placeholder="الاسم (أو عدة أسماء مفصولة بفاصلة)">
       <button class="btn" id="oadd">أضف</button></div>`;
   const panes = { meet: meetCard(), people, exp: ex.form + ex.list, settle: ex.settle };
