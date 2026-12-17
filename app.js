@@ -35,7 +35,7 @@ const pickMode = qs.get('m') === 'pick'; // شاشة اختيار الطريقة
 const tripLink = () => location.origin + location.pathname + '?t=' + tripId;
 const orgLink = () => tripLink() + '&m=org';
 let S = { trip: null, members: [], expenses: [] };
-let editingId = null, lastKey = null, otherOn = false, meetEdit = false, tab = '';
+let splitSel = null, editingId = null, lastKey = null, otherOn = false, meetEdit = false, tab = '';
 const MEET_RE = /^https:\/\/(www\.google\.com\/maps|google\.com\/maps|maps\.google\.com|maps\.app\.goo\.gl|goo\.gl\/maps|maps\.apple\.com|maps\.apple|www\.waze\.com|waze\.com|ul\.waze\.com)([/?#]\S*)?$/;
 const fmtNum = f => String(+(f / 1000).toFixed(3));
 
@@ -78,10 +78,14 @@ async function load() {
   return true;
 }
 
+// من يخصهم المصروف: إن شمل كل من كان في الطلعة وقت إضافته فهو «على الجميع» (يدخل فيه من انضم لاحقاً)، وإلا فالأشخاص المحددون فقط
+const isAll = e => S.members.filter(m => m.created_at <= e.created_at).every(m => (e.split_among || []).includes(m.id));
+const sharers = e => isAll(e) ? S.members.map(m => m.id) : (e.split_among || []).filter(id => S.members.some(m => m.id === id));
+const splitTxt = e => isAll(e) ? 'على الجميع' : 'على ' + sharers(e).map(id => nm(id)).join('، ');
 function settle() {
   const bal = {}; S.members.forEach(m => bal[m.id] = 0);
   S.expenses.forEach(e => {
-    const ids = S.members.map(m => m.id); // التقسيم دائماً على جميع أعضاء الطلعة
+    const ids = sharers(e);
     if (!ids.length || !(e.paid_by in bal)) return;
     const base = Math.floor(e.amount_fils / ids.length);
     let rem = e.amount_fils - base * ids.length;
@@ -115,6 +119,7 @@ function ctx(me) {
   const payer = same ? (document.getElementById('payer')?.value || me) : ed ? ed.paid_by : me;
   const vTitle = same ? document.getElementById('et').value : ed ? ed.title : '';
   const vAmount = same ? document.getElementById('ea').value : ed ? ed.amount_fils / 1000 : '';
+  if (!same) splitSel = ed ? (isAll(ed) ? null : sharers(ed)) : null;
   lastKey = key;
   const { bal, transfers } = settle();
   const custom = [...new Set(S.expenses.map(e => e.title))].filter(t => !T.items.includes(t));
@@ -133,11 +138,12 @@ const expenseCards = (c, extra = '') => `
       <input id="ea" type="number" inputmode="decimal" step="0.001" min="0" placeholder="المبلغ بالدينار" value="${c.vAmount}">
       ${orgMode ? '' : `<input type="hidden" id="payer" value="${c.payer || ''}">`}
       ${orgMode ? `<select id="payer">${c.ask ? '<option value="">من دفع؟</option>' : ''}${S.members.map(m => `<option value="${m.id}" ${m.id === c.payer ? 'selected' : ''}>${esc(m.name)} دفع</option>`).join('')}</select>` : ''}
-      <p class="muted" style="margin-bottom:10px">يُقسَّم المبلغ بالتساوي على كل الربع</p>
+      <div class="muted" style="margin-bottom:6px">يُقسَّم بالتساوي على:</div>
+      <div class="chips" style="margin-bottom:12px"><button class="chip ${splitSel === null ? 'on' : ''}" id="spall">الكل</button>${S.members.map(m => `<button class="chip ${splitSel === null || splitSel.includes(m.id) ? 'on' : ''}" data-s="${m.id}">${esc(m.name)}</button>`).join('')}</div>
       <button class="btn" id="add">${c.ed ? 'احفظ التعديل' : 'أضف المصروف'}</button>
       ${c.ed ? '<button class="btn ghost" id="cancel" style="margin-top:8px">إلغاء التعديل</button>' : ''}`}</div>`}
     <!--@list--><div class="card"><h2>المصاريف · المجموع ${kd(c.total)}</h2>
-      ${S.expenses.map(e => `<div class="item"><div>${esc(e.title)}<small>${esc(nm(e.paid_by))} دفع · على الجميع</small></div>
+      ${S.expenses.map(e => `<div class="item"><div>${esc(e.title)}<small>${esc(nm(e.paid_by))} دفع · ${esc(splitTxt(e))}</small></div>
         <div>${kd(e.amount_fils)} <button class="x e" data-e="${e.id}" title="تعديل">✎</button> <button class="x" data-d="${e.id}" title="حذف">×</button></div></div>`).join('') || '<p class="muted">لا توجد مصاريف بعد</p>'}</div>
     <!--@settle--><div class="card"><h2>التسوية</h2>
       ${extra}
@@ -322,7 +328,8 @@ function bind(T, transfers) {
   });
   if ($('add')) $('add').onclick = async () => {
     const title = $('et').value.trim(), fils = Math.round(parseFloat($('ea').value) * 1000);
-    const split = S.members.map(m => m.id);
+    const split = splitSel === null ? S.members.map(m => m.id) : splitSel;
+    if (!split.length) return alert('اختر من يشارك في المصروف');
     if (!title) return alert('اختر البند أو اكتب اسمه'); if (!(fils > 0)) return alert('اكتب المبلغ'); if (!$('payer').value) return alert('اختر من دفع');
     const row = { p_trip: tripId, p_title: title, p_amount: fils, p_paid_by: $('payer').value, p_split: split };
     const { error } = editingId
@@ -331,6 +338,12 @@ function bind(T, transfers) {
     if (error) return alert(error.message);
     editingId = null; lastKey = null; otherOn = false; refresh();
   };
+  if ($('spall')) $('spall').onclick = () => { splitSel = null; render(); };
+  document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
+    const cur = splitSel === null ? S.members.map(m => m.id) : splitSel, id = b.dataset.s;
+    const next = cur.includes(id) ? cur.filter(x => x !== id) : [...cur, id];
+    splitSel = next.length === S.members.length ? null : next; render();
+  });
   if ($('cancel')) $('cancel').onclick = () => { editingId = null; lastKey = null; otherOn = false; render(); };
   document.querySelectorAll('[data-e]').forEach(b => b.onclick = () => {
     editingId = b.dataset.e; render();
@@ -341,7 +354,7 @@ function bind(T, transfers) {
   });
   if ($('wa')) $('wa').onclick = () => {
     const total = S.expenses.reduce((s, e) => s + e.amount_fils, 0);
-    const lines = [...S.expenses].reverse().map(e => `• ${e.title}: ${kd(e.amount_fils)} (${nm(e.paid_by)} دفع، على الجميع)`);
+    const lines = [...S.expenses].reverse().map(e => `• ${e.title}: ${kd(e.amount_fils)} (${nm(e.paid_by)} دفع، ${splitTxt(e)})`);
     const txt = `${S.trip.name}\n\nالمصاريف:\n${lines.join('\n')}\n\nالمجموع: ${kd(total)}\n\nالتسوية:\n` +
       (transfers.length ? transfers.map(t => `• ${nm(t.from)} يحوّل ${kd(t.amount)} إلى ${nm(t.to)}${phoneOf(t.to) ? ' (ومض: ' + phoneOf(t.to) + ')' : ''}`).join('\n') : 'الكل صافي');
     open('https://wa.me/?text=' + encodeURIComponent(W(txt)), '_blank');

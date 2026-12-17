@@ -208,3 +208,19 @@ grant execute on function public.delete_trip(uuid) to anon;
 create extension if not exists pg_cron;
 select cron.unschedule(jobid) from cron.job where jobname = 'safi_purge_old_trips';
 select cron.schedule('safi_purge_old_trips', '0 0 * * *', $$select public._purge_old_trips()$$);
+
+
+-- حذف شخص: يُزال من قوائم «من يخصهم المصروف»، وتُحذف المصاريف التي بقيت بلا أحد
+create or replace function public.remove_member(p_trip uuid, p_member uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from public.expenses where trip_id = p_trip and paid_by = p_member) then
+    raise exception 'لا يمكن حذف شخص دفع مصروفاً، احذف مصاريفه أولاً';
+  end if;
+  delete from public.members where id = p_member and trip_id = p_trip;
+  if not found then raise exception 'العضو غير موجود'; end if;
+  update public.expenses set split_among = array_remove(split_among, p_member) where trip_id = p_trip and p_member = any(split_among);
+  delete from public.expenses where trip_id = p_trip and cardinality(split_among) = 0;
+end $$;
+revoke execute on function public.remove_member(uuid, uuid) from public, anon, authenticated;
+grant execute on function public.remove_member(uuid, uuid) to anon;
