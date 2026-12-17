@@ -134,19 +134,20 @@ function ctx(me) {
   if (!same) splitSel = ed ? (isAll(ed) ? null : sharers(ed)) : null;
   lastKey = key;
   const { bal, transfers } = settle();
-  const custom = [...new Set(S.expenses.map(e => e.title))].filter(t => !T.items.includes(t));
+  const custom = [...new Set(S.expenses.flatMap(e => e.title.split('،').map(x => x.trim()).filter(Boolean)))].filter(t => !T.items.includes(t));
   const total = S.expenses.reduce((s, e) => s + e.amount_fils, 0);
-  const showTitle = otherOn || (!!vTitle && ![...T.items, ...custom].includes(vTitle));
-  return { T, ed, payer, vTitle, vAmount, bal, transfers, custom, total, showTitle, ask: !me, noForm: !orgMode && !me };
+  const parts = vTitle.split('، ').map(x => x.trim()).filter(Boolean);
+  const showTitle = otherOn || parts.some(p => ![...T.items, ...custom].includes(p));
+  return { T, ed, payer, vTitle, vAmount, bal, transfers, custom, total, showTitle, parts, ask: !me, noForm: !orgMode && !me };
 }
 
 const ITEM_ICON = { 'حطب': '🪵', 'فحم': '🔥', 'لحم': '🥩', 'ماي': '💧', 'قهوة وشاي': '☕', 'بنزين': '⛽', 'إيجار خيمة': '⛺', 'إيجار الشاليه': '🏠', 'أكل': '🍔', 'مشاوي': '🍖', 'مشروبات': '🥤', 'تأمين': '🛡️', 'دخول الجاخور': '🎟️', 'تذاكر': '🎫', 'فندق': '🏨', 'مواصلات': '🚗', 'تأشيرة': '🛂', 'تسوق': '🛍️', 'إيجار القارب': '🛥️', 'معدات صيد': '🎣', 'هدية': '🎁', 'إيجار': '🏷️', 'هدايا': '🎁', 'تجهيزات': '🧰' };
 // بطاقات المصاريف والتسوية مشتركة بين صفحة الربع وصفحة المنظم
 const expenseCards = (c, extra = '') => `
     ${c.noForm ? '' : `<div class="card"><h2>${c.ed ? '✎ عدّل المصروف' : 'أضف مصروف'}</h2>
-      ${S.members.length < 2 ? `<p class="muted">${orgMode ? 'أضف شخصين على الأقل من قسم الأشخاص.' : 'يلزم شخصان على الأقل في قسم الأشخاص لتبدؤوا بإضافة المصاريف.'}</p>` : `
+      ${S.members.length < (orgMode ? 2 : 1) ? `<p class="muted">${orgMode ? 'أضف شخصين على الأقل من قسم الأشخاص.' : 'يلزم شخصان على الأقل في قسم الأشخاص لتبدؤوا بإضافة المصاريف.'}</p>` : `
       <div class="muted" style="margin-bottom:6px">اختر البند:</div>
-      <div class="itgrid">${[...c.T.items, ...c.custom].map(i => `<button class="itm ${i === c.vTitle ? 'on' : ''}" data-i="${esc(i)}"><span>${esc(i)}</span><em>${ITEM_ICON[i] || '🧾'}</em></button>`).join('')}<button class="itm ${c.showTitle ? 'on' : ''}" id="other"><span>أخرى</span><em>📦</em></button></div>
+      <div class="itgrid">${[...c.T.items, ...c.custom].map(i => `<button class="itm ${c.parts.includes(i) ? 'on' : ''}" data-i="${esc(i)}"><span>${esc(i)}</span><em>${ITEM_ICON[i] || '🧾'}</em></button>`).join('')}<button class="itm ${c.showTitle ? 'on' : ''}" id="other"><span>أخرى</span><em>📦</em></button></div>
       <input id="et" class="${c.showTitle ? '' : 'hide'}" placeholder="اكتب اسم البند" value="${esc(c.vTitle)}">
       <input id="ea" type="number" inputmode="decimal" step="0.001" min="0" placeholder="المبلغ بالدينار" value="${c.vAmount}">
       ${orgMode ? '' : `<input type="hidden" id="payer" value="${c.payer || ''}">`}
@@ -327,8 +328,8 @@ function bind(T, transfers) {
     if (error) alert(error.message); refresh();
   });
   if ($('other')) $('other').onclick = () => {
-    otherOn = true; $('et').value = ''; $('et').classList.remove('hide');
-    document.querySelectorAll('[data-i]').forEach(x => x.classList.remove('on')); $('other').classList.add('on'); $('et').focus();
+    otherOn = true; const v = $('et').value.trim(); $('et').value = v ? v + '، ' : ''; $('et').classList.remove('hide');
+    $('other').classList.add('on'); $('et').focus();
   };
   if ($('sp')) $('sp').onclick = async () => {
     const ph = normPhone($('mp').value);
@@ -341,9 +342,13 @@ function bind(T, transfers) {
     if (done) { done.textContent = 'تم الحفظ ✓'; setTimeout(() => { const x = document.getElementById('sp'); if (x) x.textContent = 'حفظ'; }, 2000); }
   };
   document.querySelectorAll('[data-i]').forEach(b => b.onclick = () => {
-    otherOn = false; $('et').value = b.dataset.i; $('et').classList.add('hide');
-    document.querySelectorAll('[data-i],#other').forEach(x => x.classList.toggle('on', x === b));
-    if (!$('ea').value) $('ea').focus();
+    const known = [...document.querySelectorAll('[data-i]')].map(x => x.dataset.i);
+    let parts = $('et').value.split('،').map(x => x.trim()).filter(Boolean);
+    parts = parts.includes(b.dataset.i) ? parts.filter(p => p !== b.dataset.i) : [...parts, b.dataset.i];
+    $('et').value = parts.join('، ');
+    b.classList.toggle('on', parts.includes(b.dataset.i));
+    if (!parts.some(p => !known.includes(p)) && !otherOn) $('et').classList.add('hide');
+    if (!$('ea').value && parts.length === 1) $('ea').focus();
   });
   if ($('add')) $('add').onclick = async () => {
     const title = $('et').value.trim(), fils = Math.round(parseFloat($('ea').value) * 1000);
