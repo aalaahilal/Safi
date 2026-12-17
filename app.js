@@ -139,7 +139,8 @@ const expenseCards = (c, extra = '') => `
       ${orgMode ? '' : `<input type="hidden" id="payer" value="${c.payer || ''}">`}
       ${orgMode ? `<select id="payer">${c.ask ? '<option value="">من دفع؟</option>' : ''}${S.members.map(m => `<option value="${m.id}" ${m.id === c.payer ? 'selected' : ''}>${esc(m.name)} دفع</option>`).join('')}</select>` : ''}
       <div class="muted" style="margin-bottom:6px">يُقسَّم بالتساوي على:</div>
-      <div class="chips" style="margin-bottom:12px"><button class="chip ${splitSel === null ? 'on' : ''}" id="spall">الكل</button>${S.members.map(m => `<button class="chip ${splitSel === null || splitSel.includes(m.id) ? 'on' : ''}" data-s="${m.id}">${esc(m.name)}</button>`).join('')}</div>
+      <div class="chips" style="margin-bottom:6px"><button class="chip ${splitSel === null ? 'on' : ''}" id="spall">${splitSel === null ? '✓ ' : ''}الكل</button>${S.members.map(m => { const on = splitSel === null || splitSel.includes(m.id); return `<button class="chip ${on ? 'on' : 'off'}" data-s="${m.id}">${on ? '✓ ' : ''}${esc(m.name)}</button>`; }).join('')}</div>
+      <p class="muted" style="font-size:13px;margin:0 0 12px">${splitSel === null ? 'الكل مشاركون. اضغط على اسم لاستبعاده من هذا المصروف.' : splitSel.length ? `المشاركون: ${splitSel.length} من ${S.members.length}. اضغط على اسم لإضافته أو استبعاده، أو «الكل» لإرجاع الجميع.` : 'اختر شخصاً واحداً على الأقل.'}</p>
       <button class="btn" id="add">${c.ed ? 'احفظ التعديل' : 'أضف المصروف'}</button>
       ${c.ed ? '<button class="btn ghost" id="cancel" style="margin-top:8px">إلغاء التعديل</button>' : ''}`}</div>`}
     <!--@list--><div class="card"><h2>المصاريف · المجموع ${kd(c.total)}</h2>

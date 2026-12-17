@@ -84,6 +84,7 @@ input,select{width:100%;font:inherit;color:var(--ink);padding:11px 12px;border:1
 .chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .chip{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:3px 12px;font-size:13px;cursor:pointer;font-family:inherit;color:inherit}
 .chip.m{cursor:default;background:var(--chipm-bg);border-color:var(--chipm-line)}
+.chip.off{opacity:.55;text-decoration:line-through}
 .chip.on{background:var(--orange-btn);border-color:var(--orange-btn);color:#fff}
 .item{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
 .item small{color:var(--muted);display:block}
@@ -171,8 +172,8 @@ main .card{box-shadow:0 10px 30px rgba(0,0,0,.28)}
 <main id="app"></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js?v=3"></script>
-<script src="i18n.js?v=15"></script>
+<script src="i18n.js?v=16"></script>
 <script src="qr.js?v=1"></script>
-<script src="app.js?v=58"></script>
+<script src="app.js?v=59"></script>
 </body>
 </html>
