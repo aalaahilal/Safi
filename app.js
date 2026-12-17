@@ -137,7 +137,7 @@ const expenseCards = (c, extra = '') => `
       <input id="et" class="${c.showTitle ? '' : 'hide'}" placeholder="اكتب اسم البند" value="${esc(c.vTitle)}">
       <input id="ea" type="number" inputmode="decimal" step="0.001" min="0" placeholder="المبلغ بالدينار" value="${c.vAmount}">
       ${orgMode ? '' : `<input type="hidden" id="payer" value="${c.payer || ''}">`}
-      ${orgMode ? `<select id="payer">${c.ask ? '<option value="">من دفع؟</option>' : ''}${S.members.map(m => `<option value="${m.id}" ${m.id === c.payer ? 'selected' : ''}>${esc(m.name)} دفع</option>`).join('')}</select>` : ''}
+      ${orgMode ? `<div class="muted" style="margin-bottom:6px">من دفع؟</div><input type="hidden" id="payer" value="${c.payer || ''}"><div class="chips" style="margin-bottom:12px">${S.members.map(m => `<button class="chip ${m.id === c.payer ? 'on' : ''}" data-p="${m.id}">${m.id === c.payer ? '✓ ' : ''}${esc(m.name)}</button>`).join('')}</div>` : ''}
       <div class="muted" style="margin-bottom:6px">يُحسب على:</div>
       <div class="chips" style="margin-bottom:6px"><button class="chip ${splitSel === null ? 'on' : ''}" id="spall">${splitSel === null ? '✓ ' : ''}الكل</button>${S.members.map(m => { const on = splitSel === null || splitSel.includes(m.id); return `<button class="chip ${on ? 'on' : 'off'}" data-s="${m.id}">${on ? '✓ ' : ''}${esc(m.name)}</button>`; }).join('')}</div>
       <p class="muted" style="font-size:13px;margin:0 0 12px">اضغط على اسم لإضافته في الحسبة أو استبعاده، أو «الكل» لإضافة الجميع.</p>
@@ -339,6 +339,10 @@ function bind(T, transfers) {
     if (error) return alert(error.message);
     editingId = null; lastKey = null; otherOn = false; refresh();
   };
+  document.querySelectorAll('[data-p]').forEach(b => b.onclick = () => {
+    $('payer').value = b.dataset.p;
+    document.querySelectorAll('[data-p]').forEach(x => { const on = x === b; x.classList.toggle('on', on); x.textContent = (on ? '✓ ' : '') + nm(x.dataset.p); });
+  });
   if ($('spall')) $('spall').onclick = () => { splitSel = null; render(); };
   document.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
     const cur = splitSel === null ? S.members.map(m => m.id) : splitSel, id = b.dataset.s;
