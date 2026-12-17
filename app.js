@@ -235,7 +235,7 @@ function renderTrip() {
     <div class="card thead" style="--t:${T.color}"><h2>${T.icon} ${T.label}</h2>
       ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}
       <div class="row" style="margin-top:10px">
-        <button class="btn alt" id="share">شارك الرابط بالواتساب</button>
+        <button class="btn alt" id="share">شارك رابط الطلعة بالواتساب</button>
         <button class="qrbox" id="qrbtn" aria-label="QR">${qrSvg(tripLink())}</button></div>
       <p class="ret">🕒 تُحذف بيانات هذه الطلعة تلقائياً بعد 30 يوماً من آخر نشاط</p>
       ${isAdmin() ? '<div class="hbar"><button id="goorg">⚙ إدارة الطلعة</button></div>' : ''}</div>
@@ -257,7 +257,7 @@ function renderOrg() {
     <div class="card thead" style="--t:${T.color}"><h2>${T.icon} ${T.label} · المنظم</h2>
       ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}
       <p class="ret">🕒 تُحذف بيانات هذه الطلعة تلقائياً بعد 30 يوماً من آخر نشاط</p>
-      <div class="row" style="margin-top:10px"><button class="btn alt" id="share">شارك رابط الربع بالواتساب</button></div>
+      <div class="row" style="margin-top:10px"><button class="btn alt" id="share">شارك رابط الطلعة بالواتساب</button></div>
       <div class="hbar"><button id="cpadm">🔗 انسخ رابط الإدارة</button><button id="chtype">✎ تغيير النوع</button></div></div>
     ${tabsBar()}
     ${tab ? `<div class="pw">${panes[tab]}</div>` : ''}
