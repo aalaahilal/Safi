@@ -155,7 +155,7 @@ const expenseCards = (c, extra = '') => `
       <div style="margin:10px 0">${S.members.map(m => `<div class="item"><span>${esc(m.name)}</span><b class="${c.bal[m.id] >= 0 ? 'pos' : 'neg'}">${c.bal[m.id] >= 0 ? '+' : '-'}${kd(Math.abs(c.bal[m.id]))}</b></div>`).join('')}</div>
       ${S.expenses.length ? '<button class="btn alt" id="wa">أرسل المصاريف والتسوية بالواتساب</button>' : ''}</div>`;
 
-function render() { return pickMode ? renderPick() : orgMode ? renderOrg() : renderTrip(); }
+function render() { const r = pickMode ? renderPick() : orgMode ? renderOrg() : renderTrip(); $app.classList.toggle('fit', !tab && !pickMode); return r; }
 
 const meetCard = () => {
   const t = S.trip, has = t.meet_url && MEET_RE.test(t.meet_url) && !meetEdit;
