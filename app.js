@@ -83,9 +83,11 @@ function home() {
   };
 }
 
+let lastSnap = '', lastChanged = true;
 async function load() {
   const { data } = await db.rpc('get_trip', { p_trip: tripId });
   if (!data) { $app.innerHTML = '<div class="card">الطلعة غير موجودة. <a href="./">ابدأ طلعة جديدة</a></div>'; return false; }
+  const snap = JSON.stringify(data); lastChanged = snap !== lastSnap; lastSnap = snap;
   S = { trip: data.trip, members: data.members || [], expenses: data.expenses || [] };
   return true;
 }
@@ -406,9 +408,18 @@ function typeSheet() {
   document.body.appendChild(o);
 }
 
-async function refresh() { if (await load()) render(); }
+async function refresh(poll) { if (await load() && (!poll || lastChanged)) render(); }
 if (!tripId) home();
-else { refresh(); document.addEventListener('visibilitychange', () => !document.hidden && refresh()); }
+else {
+  refresh(); document.addEventListener('visibilitychange', () => !document.hidden && refresh(true));
+  // تحديث تلقائي ليرى كل جهاز ما يضيفه الآخرون، دون مقاطعة من يكتب
+  setInterval(() => {
+    if (document.hidden || pickMode) return;
+    const a = document.activeElement;
+    if ((a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || document.querySelector('.qrov')) return;
+    refresh(true);
+  }, 5000);
+}
 
 { const mb = document.getElementById('btnmenu'), mn = document.getElementById('menu');
   if (mb && mn) {
