@@ -224,3 +224,15 @@ begin
 end $$;
 revoke execute on function public.remove_member(uuid, uuid) from public, anon, authenticated;
 grant execute on function public.remove_member(uuid, uuid) to anon;
+
+
+-- تغيير نوع الطلعة (من صفحة المنظم)
+create or replace function public.set_trip_type(p_trip uuid, p_type text, p_name text)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if p_type not in ('kashta','chalet','jakhoor','travel','birthday','custom') then raise exception 'نوع غير صالح'; end if;
+  update public.trips set type = p_type, name = left(trim(p_name), 80) where id = p_trip;
+  if not found then raise exception 'الطلعة غير موجودة'; end if;
+end $$;
+revoke execute on function public.set_trip_type(uuid, text, text) from public, anon, authenticated;
+grant execute on function public.set_trip_type(uuid, text, text) to anon;

@@ -192,6 +192,7 @@ function renderPick() {
   $app.classList.add('pick');
   const T = TYPES[S.trip.type] || TYPES.kashta;
   $app.innerHTML = `
+    <a class="backlink" href="./">→ رجوع</a>
     <div class="card thead" style="--t:${T.color}"><h2>${T.icon} ${T.label}</h2>
       ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}</div>
     <div class="pickgrid">
@@ -367,6 +368,21 @@ function bind(T, transfers) {
   };
 }
 
+function typeSheet() {
+  const o = document.createElement('div'); o.className = 'qrov';
+  o.innerHTML = `<div class="qrcard" style="max-width:340px;width:100%"><b>اختر نوع الطلعة</b><div class="itgrid" style="grid-template-columns:repeat(2,1fr);margin:12px 0 0">${Object.entries(TYPES).map(([k, t]) => `<button class="itm ${k === S.trip.type ? 'on' : ''}" data-k="${k}"><span>${t.label}</span><em>${t.icon}</em></button>`).join('')}</div></div>`;
+  o.onclick = e => { if (e.target === o) o.remove(); };
+  o.querySelectorAll('[data-k]').forEach(b => b.onclick = async () => {
+    const k = b.dataset.k; if (k === S.trip.type) return o.remove();
+    const oldT = TYPES[S.trip.type] || TYPES.kashta;
+    const name = S.trip.name === oldT.label ? TYPES[k].label : S.trip.name;
+    const { error } = await db.rpc('set_trip_type', { p_trip: tripId, p_type: k, p_name: name });
+    if (error) return alert(error.message);
+    o.remove(); await refresh();
+  });
+  document.body.appendChild(o);
+}
+
 async function refresh() { if (await load()) render(); }
 if (!tripId) home();
 else { refresh(); document.addEventListener('visibilitychange', () => !document.hidden && refresh()); }
@@ -374,6 +390,23 @@ else { refresh(); document.addEventListener('visibilitychange', () => !document.
 { const mb = document.getElementById('btnmenu'), mn = document.getElementById('menu');
   if (mb && mn) {
     const close = () => { mn.hidden = true; mb.setAttribute('aria-expanded', 'false'); };
+    if (tripId) {
+      const ic = p => `<svg viewBox="0 0 24 24"><path d="${p}"/></svg>`;
+      const typesA = mn.querySelector('[data-go=types]');
+      typesA.querySelector('span').textContent = 'طلعة جديدة';
+      typesA.onclick = e => { if (!confirm('الطلعة الحالية تبقى محفوظة برابطها. ابدأ طلعة جديدة؟')) e.preventDefault(); };
+      if (!pickMode) {
+        const r = document.createElement('a'); r.href = tripLink() + '&m=pick';
+        r.innerHTML = ic('M7 7h12l-3-3M17 17H5l3 3') + '<span>تبديل الدور (منظم / ربع)</span>';
+        typesA.before(r);
+      }
+      if (orgMode) {
+        const t = document.createElement('a'); t.href = '#';
+        t.innerHTML = ic('M4 6h16M4 12h16M4 18h10') + '<span>تغيير نوع الطلعة</span>';
+        t.onclick = e => { e.preventDefault(); close(); typeSheet(); };
+        typesA.before(t);
+      }
+    }
     mb.onclick = e => { e.stopPropagation(); mn.hidden = !mn.hidden; mb.setAttribute('aria-expanded', String(!mn.hidden)); };
     document.addEventListener('click', e => { if (!mn.contains(e.target)) close(); });
     document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
