@@ -136,7 +136,7 @@ function ctx(me) {
   const { bal, transfers } = settle();
   const custom = [...new Set(S.expenses.flatMap(e => e.title.split('،').map(x => x.trim()).filter(Boolean)))].filter(t => !T.items.includes(t));
   const total = S.expenses.reduce((s, e) => s + e.amount_fils, 0);
-  const taken = new Set(orgMode ? [] : S.expenses.filter(e => e.id !== editingId && e.paid_by !== me).flatMap(e => e.title.split('،').map(x => x.trim())));
+  const taken = new Set(S.expenses.filter(e => e.id !== editingId).flatMap(e => e.title.split('،').map(x => x.trim())));
   const parts = vTitle.split('، ').map(x => x.trim()).filter(Boolean);
   const showTitle = otherOn || parts.some(p => ![...T.items, ...custom].includes(p));
   return { T, ed, payer, vTitle, vAmount, bal, transfers, custom, total, showTitle, parts, taken, ask: !me, noForm: !orgMode && !me };
@@ -355,7 +355,7 @@ function bind(T, transfers) {
     const title = $('et').value.trim(), fils = Math.round(parseFloat($('ea').value) * 1000);
     const split = splitSel === null ? S.members.map(m => m.id) : splitSel;
     if (!split.length) return alert('اختر من يشارك في المصروف');
-    if (!orgMode && title.split('،').some(p => S.expenses.some(e => e.id !== editingId && e.paid_by !== localStorage.getItem('safi_me_' + tripId) && e.title.split('،').map(x => x.trim()).includes(p.trim())))) return alert('أحد البنود أضافه شخص آخر');
+    if (title.split('،').some(p => S.expenses.some(e => e.id !== editingId && e.title.split('،').map(x => x.trim()).includes(p.trim())))) return alert('أحد البنود مضاف مسبقاً');
     if (!title) return alert('اختر البند أو اكتب اسمه'); if (!(fils > 0)) return alert('اكتب المبلغ'); if (!$('payer').value) return alert('اختر من دفع');
     const row = { p_trip: tripId, p_title: title, p_amount: fils, p_paid_by: $('payer').value, p_split: split };
     const { error } = editingId

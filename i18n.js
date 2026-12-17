@@ -24,7 +24,7 @@ const SAFI = (() => {
     'الربع: كل واحد يدخل بنفسه': 'The group: everyone joins on their own',
     'ترسل الرابط للمجموعة، وكل واحد يكتب اسمه ورقمه ويضيف مصاريفه.': 'Send the link to the group; everyone enters their name and number and adds their expenses.',
     'المنظم': 'Organizer',
-    'أحد البنود أضافه شخص آخر': 'Another person already added one of these items',
+    'أحد البنود مضاف مسبقاً': 'One of these items was already added',
     'كيف تبي تدير الطلعة؟': 'How do you want to run the trip?', 'أدير الحسبة بنفسي': 'I will run the split myself',
     'أضيف الأشخاص والمصاريف وأرسل التسوية': 'I add people and expenses, then send the settlement',
     'أنشر الرابط والكل يضيف': 'I share the link and everyone adds',
