@@ -257,6 +257,7 @@ function renderOrg() {
     <div class="card thead" style="--t:${T.color}"><h2>${T.icon} ${T.label} · المنظم</h2>
       ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}
       <p class="ret">🕒 تُحذف بيانات هذه الطلعة تلقائياً بعد 30 يوماً من آخر نشاط</p>
+      <div class="row" style="margin-top:8px"><button class="btn alt" id="cpadm">🔗 احفظ رابط طلعتك · يبقى 30 يوماً</button></div>
       <div class="hbar"><button id="chtype">✎ تغيير النوع</button></div></div>
     ${tabsBar()}
     ${tab ? `<div class="pw">${panes[tab]}</div>` : ''}
@@ -268,6 +269,12 @@ function bind(T, transfers) {
   document.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => goTab(b.dataset.tab));
   const link = tripLink(), $ = id => document.getElementById(id);
   if ($('share')) $('share').onclick = () => open('https://wa.me/?text=' + encodeURIComponent(W(`${S.trip.name}\nأضف مصاريفك هنا:`) + '\n' + link + (S.trip.meet_url ? '\n' + W('مكان التجمع:') + (S.trip.meet_note ? ' ' + S.trip.meet_note : '') + '\n' + S.trip.meet_url : '')));
+  if ($('cpadm')) $('cpadm').onclick = async () => {
+    const url = orgLink(), b = $('cpadm'), old = b.textContent;
+    try { if (navigator.share) { await navigator.share({ title: 'صافي', text: 'رابط طلعتي (صالح 30 يوماً)', url }); return; } } catch (e) { if (e && e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(url); b.textContent = 'تم النسخ ✓ احتفظ به'; } catch (e) { prompt('انسخ الرابط واحتفظ به:', url); }
+    setTimeout(() => { const x = $('cpadm'); if (x) x.textContent = old; }, 2500);
+  };
   if ($('chtype')) $('chtype').onclick = typeSheet;
   if ($('deltrip')) $('deltrip').onclick = async () => {
     if (!confirm('حذف الطلعة نهائياً مع كل أشخاصها ومصاريفها؟ لا يمكن التراجع.')) return;

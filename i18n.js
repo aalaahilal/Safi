@@ -24,6 +24,7 @@ const SAFI = (() => {
     'الربع: كل واحد يدخل بنفسه': 'The group: everyone joins on their own',
     'ترسل الرابط للمجموعة، وكل واحد يكتب اسمه ورقمه ويضيف مصاريفه.': 'Send the link to the group; everyone enters their name and number and adds their expenses.',
     'المنظم': 'Organizer',
+    '🔗 احفظ رابط طلعتك · يبقى 30 يوماً': '🔗 Save your trip link · valid 30 days', 'تم النسخ ✓ احتفظ به': 'Copied ✓ keep it', 'رابط طلعتي (صالح 30 يوماً)': 'My trip link (valid 30 days)',
     'أحد البنود مضاف مسبقاً': 'One of these items was already added',
     'كيف تبي تدير الطلعة؟': 'How do you want to run the trip?', 'أدير الحسبة بنفسي': 'I will run the split myself',
     'أضيف الأشخاص والمصاريف وأرسل التسوية': 'I add people and expenses, then send the settlement',
