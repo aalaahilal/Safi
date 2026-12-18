@@ -257,8 +257,8 @@ function renderOrg() {
     <div class="card thead" style="--t:${T.color}"><h2>${T.icon} ${T.label} · المنظم</h2>
       ${S.trip.name !== T.label ? `<p style="font-size:20px;font-weight:700">${esc(S.trip.name)}</p>` : ''}
       <p class="ret">🕒 تُحذف بيانات هذه الطلعة تلقائياً بعد 30 يوماً من آخر نشاط</p>
-      <div class="row" style="margin-top:8px"><button class="btn alt" id="cpadm">🔗 احفظ رابط طلعتك · يبقى 30 يوماً</button></div>
-      <div class="hbar"><button id="chtype">✎ تغيير النوع</button></div></div>
+      <div class="row" style="margin-top:8px"><button class="btn alt" id="cpadm">🔗 احفظ رابط طلعتك</button></div>
+</div>
     ${tabsBar()}
     ${tab ? `<div class="pw">${panes[tab]}</div>` : ''}
     <button class="deltrip" id="deltrip">🗑 احذف الطلعة الآن</button>`;
